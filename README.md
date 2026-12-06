@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="docs/media/moon.jpg" width="220" alt="A thin crescent moon and one star in a black night sky">
-
 # Nightage
 
 **A local AI agent that lives in your terminal.**
@@ -420,5 +418,3 @@ You may use, change and redistribute Nightage, also commercially. If you redistr
 the license asks you to keep the [NOTICE](NOTICE) file and the copyright notices, to mark the files you changed, and not
 to present your version as the original (see sections 4 and 6 of the license). Plugins you write for Nightage are yours
 and can have any license you like.
-
-<sub>Header photo: crescent moon by vanessartavia, [WordPress Photos](https://wordpress.org/photos/photo/3036ae9774/), CC0.</sub>
