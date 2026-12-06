@@ -24,8 +24,9 @@ CHILD = textwrap.dedent('''
     import typer, typer.testing, rich.console, rich.live, rich.markdown, rich.table, prompt_toolkit, prompt_toolkit.application, httpx, yaml
     try:
         import fastapi, starlette, uvicorn   # optional 'web' group; agent.web.app needs them loaded before the platform flip too
+        WEB = True
     except ImportError:
-        pass
+        WEB = False                          # without the web group its modules cannot import on any platform: skip them
     import sqlite3, asyncio, subprocess, shutil, logging, json
     BLOCK = {"fcntl", "termios", "pty", "pwd", "grp", "resource", "curses", "_curses", "tty"}
     class Blocker(importlib.abc.MetaPathFinder):
@@ -45,7 +46,7 @@ CHILD = textwrap.dedent('''
     import agent
     bad = []
     for mi in pkgutil.walk_packages(agent.__path__, "agent."):
-        if mi.name.endswith(".__main__"):
+        if mi.name.endswith(".__main__") or (not WEB and mi.name.startswith("agent.web")):
             continue
         try:
             importlib.import_module(mi.name)

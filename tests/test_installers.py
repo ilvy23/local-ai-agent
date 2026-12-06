@@ -9,6 +9,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,7 @@ def test_sh_is_posix_not_bash():
 # ── dry run: the plan is printed, nothing changes ───────────────────────────
 
 @posix
+@pytest.mark.skipif(sys.platform != "linux", reason="Ollama's install.sh is the Linux route; macOS gets Homebrew or the app")
 def test_dry_run_prints_the_whole_plan_and_changes_nothing(tmp_path):
     res = _run_sh(tmp_path, "--dry-run", "--yes", "--source", str(ROOT))
     out = res.stdout
@@ -96,6 +98,7 @@ def test_dry_run_prints_the_whole_plan_and_changes_nothing(tmp_path):
 
 
 @posix
+@pytest.mark.skipif(sys.platform != "linux", reason="Ollama's install.sh is the Linux route; macOS gets Homebrew or the app")
 def test_dry_run_with_yes_never_runs_the_sudo_ollama_installer(tmp_path):
     res = _run_sh(tmp_path, "--dry-run", "--yes", "--source", str(ROOT))
     assert "$ sh " + "/" not in res.stdout.split("[5/7]")[1].split("[6/7]")[0]       # no command line for the Ollama script
@@ -103,6 +106,7 @@ def test_dry_run_with_yes_never_runs_the_sudo_ollama_installer(tmp_path):
 
 
 @posix
+@pytest.mark.skipif(sys.platform != "linux", reason="Ollama's install.sh is the Linux route; macOS gets Homebrew or the app")
 def test_with_ollama_flag_is_the_explicit_yes(tmp_path):
     res = _run_sh(tmp_path, "--dry-run", "--yes", "--with-ollama", "--source", str(ROOT))
     assert "ollama-install.sh" in res.stdout and res.returncode == 0
@@ -294,8 +298,10 @@ def test_ps1_parses_and_dry_runs_under_pwsh(tmp_path):
     res = subprocess.run([PWSH, "-NoProfile", "-File", str(PS1), "-DryRun", "-Yes", "-Source", str(ROOT), "-NoOllama"],
                          capture_output=True, text=True, timeout=120, env=env, stdin=subprocess.DEVNULL)
     assert res.returncode == 0, res.stdout + res.stderr
-    for needle in ("[7/7]", "https://astral.sh/uv/install.ps1", "uv tool install --force --python 3.12", "doctor --no-web", "DRY RUN"):
+    for needle in ("[7/7]", "uv tool install --force --python 3.12", "doctor --no-web", "DRY RUN"):
         assert needle in res.stdout, needle
+    # the uv download is only explained when uv is missing (CI runners already have it)
+    assert "https://astral.sh/uv/install.ps1" in res.stdout or "uv is already installed" in res.stdout
     assert not (home / "AppData").exists()
 
 

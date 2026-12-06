@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+import os
+
+# GitHub Actions (and FORCE_COLOR/PY_COLORS) make typer force a colour terminal at import time, so help texts would
+# carry ANSI codes; the tests compare plain text. Set before anything imports typer.
+for _var in ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS"):
+    os.environ.pop(_var, None)
+os.environ.setdefault("TERMINAL_WIDTH", "200")
+
 import hashlib
 import sys
 from pathlib import Path
