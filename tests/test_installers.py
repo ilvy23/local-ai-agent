@@ -295,7 +295,7 @@ def test_ps1_parses_and_dry_runs_under_pwsh(tmp_path):
     home = tmp_path / "h"
     home.mkdir()
     env = {**os.environ, "HOME": str(home), "NIGHTAGE_TEST_RAM_MB": "7000", "NO_COLOR": "1", "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1"}
-    res = subprocess.run([PWSH, "-NoProfile", "-File", str(PS1), "-DryRun", "-Yes", "-Source", str(ROOT), "-NoOllama"],
+    res = subprocess.run([PWSH, "-NoProfile", "-File", str(PS1), "-DryRun", "-Yes", "-Force", "-Source", str(ROOT), "-NoOllama"],
                          capture_output=True, text=True, timeout=120, env=env, stdin=subprocess.DEVNULL)
     assert res.returncode == 0, res.stdout + res.stderr
     for needle in ("[7/7]", "uv tool install --force --python 3.12", "doctor --no-web", "DRY RUN"):

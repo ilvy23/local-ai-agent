@@ -27,7 +27,8 @@ CHILD = textwrap.dedent('''
         WEB = True
     except ImportError:
         WEB = False                          # without the web group its modules cannot import on any platform: skip them
-    import sqlite3, asyncio, subprocess, shutil, logging, json
+    import sqlite3, asyncio, subprocess, shutil, logging, json, sysconfig
+    sysconfig.get_config_vars()              # cache them now: under the faked win32 it would look for Windows' sysconfig data
     BLOCK = {"fcntl", "termios", "pty", "pwd", "grp", "resource", "curses", "_curses", "tty"}
     class Blocker(importlib.abc.MetaPathFinder):
         def find_spec(self, name, path=None, target=None):

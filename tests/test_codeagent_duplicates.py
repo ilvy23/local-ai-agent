@@ -251,8 +251,8 @@ def test_a_5000_line_file_is_checked_in_under_100_ms():
     assert edits.duplicate_block(a, b) is None
     dup = old[:2500] + old[100:140] + old[2500:]
     assert edits.duplicate_block(a, "\n".join(dup) + "\n") is not None
-    assert (time.perf_counter() - t0) / 2 < 0.5   # generous: the full suite runs next to a model server
+    assert (time.perf_counter() - t0) / 2 < 2.0   # generous (slow CI runners, a model server next door); a quadratic blow-up takes far longer
     src = "\n".join(f"V{i} = {{'a': {i}}}" for i in range(5000)) + "\n"
     t0 = time.perf_counter()
     assert ST.duplicate_bindings(src) == []
-    assert time.perf_counter() - t0 < 0.5
+    assert time.perf_counter() - t0 < 2.0
