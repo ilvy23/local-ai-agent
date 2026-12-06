@@ -9,14 +9,14 @@ is unchanged and out of scope here) - it does NOT depend on anything in this rep
 private module (`agent/wa_private.py`). That's the point: this file must work even when
 wa_private.py is absent, because a future public export ships this file and drops that one.
 
-Profiles, deep/unrestricted analysis, digests/nudges, persona clone/training/chat and
-self-reflection live in `agent/wa_private.py` and attach themselves to `wa_app` (below)
+Profiles, deep/unrestricted analysis, digests and persona clone/training/chat
+live in `agent/wa_private.py` and attach themselves to `wa_app` (below)
 only when that module imports cleanly - see `agent/wa.py`.
 """
 
 from __future__ import annotations
 
-from agent import brand
+from agent import brand, osport
 
 import time
 from datetime import UTC, datetime
@@ -487,6 +487,42 @@ def wa_auto_resume() -> None:
         console.print("[dim]Wasn't halted.[/dim]")
 
 
+def _review_row(store, row_id: int) -> dict | None:
+    row = store.conn.execute("SELECT * FROM wa_autoreply WHERE id=?", (row_id,)).fetchone()
+    return dict(row) if row and row["status"] in ("held", "draft") else None
+
+
+@auto_app.command("approve")
+def wa_auto_approve(
+    row_id: int = typer.Argument(..., help="Draft id from `wa auto status`."),
+    text: str = typer.Option(None, "--text", help="Send this text instead of the drafted one."),
+) -> None:
+    """Release a held/draft reply: it goes out on the next cycle (mode must be auto)."""
+    console = Console()
+    with open_store(load_config()) as store:
+        if not _review_row(store, row_id):
+            console.print(f"[red]No held/draft reply with id {row_id}.[/red]")
+            raise typer.Exit(1)
+        store.conn.execute(
+            "UPDATE wa_autoreply SET status='scheduled', reason='approved by you', send_at=?, "
+            "draft=COALESCE(?, draft) WHERE id=?", (int(time.time()), text, row_id))
+        store.conn.commit()
+    console.print(f"[green]#{row_id} approved[/green] - sent on the next cycle.")
+
+
+@auto_app.command("discard")
+def wa_auto_discard(row_id: int = typer.Argument(..., help="Draft id from `wa auto status`.")) -> None:
+    """Throw away a held/draft reply."""
+    console = Console()
+    with open_store(load_config()) as store:
+        if not _review_row(store, row_id):
+            console.print(f"[red]No held/draft reply with id {row_id}.[/red]")
+            raise typer.Exit(1)
+        store.conn.execute("UPDATE wa_autoreply SET status='cancelled', reason='discarded by you' WHERE id=?", (row_id,))
+        store.conn.commit()
+    console.print(f"[dim]#{row_id} discarded.[/dim]")
+
+
 @auto_app.command("audit")
 def wa_auto_audit(
     contact: str = typer.Argument(None, help="Only this contact's history (name or jid)."),
@@ -538,7 +574,7 @@ def wa_auto_status() -> None:
     ac = config["whatsapp"].get("auto_reply", {})
     contacts = config["whatsapp"].get("auto_reply_contacts") or []
     mode = ac.get("mode", "off")
-    colour = {"off": "dim", "draft": "yellow", "auto": "green"}.get(mode, "white")
+    colour = {"off": "dim", "draft": "yellow", "auto": "green", "shadow": "magenta"}.get(mode, "white")
     speed = ac.get("speed", "normal")
     timing = ("[magenta]instant (no delay)[/magenta]" if speed == "instant"
               else f"delay {ac.get('delay_min_s',600)//60}-{ac.get('delay_max_s',900)//60} min")
@@ -609,6 +645,100 @@ def wa_auto_off() -> None:
     Console().print("[green]Auto-reply OFF.[/green]")
 
 
+@auto_app.command("shadow")
+def wa_auto_shadow() -> None:
+    """Test day: receive and draft exactly like auto, but never send. Evening: `wa auto report`."""
+    _set_auto_mode("shadow")
+    Console().print("[magenta]SHADOW mode[/magenta] - replies are drafted like the real thing and never sent. "
+                    "Evening: [bold]agent wa auto report[/bold]")
+
+
+_JUDGE = (
+    "Du bewertest eine automatisch entworfene WhatsApp-Antwort, die im Namen des Nutzers ('Ich') hätte gesendet werden "
+    "sollen. Du siehst den Chatverlauf, die letzte Nachricht der Person, den KI-Entwurf und - falls vorhanden - was der "
+    "Nutzer wirklich geantwortet hat. Antworte NUR mit JSON: {\"stil\": 1-5 (klingt wie der Nutzer: Länge, "
+    "Schreibweise, Slang, Emojis), \"inhalt\": 1-5 (passt inhaltlich, beantwortet die Frage, nichts erfunden, keine "
+    "falschen Zusagen), \"senden\": true/false (hätte der Nutzer das bedenkenlos so geschickt?), \"problem\": "
+    "\"kurz, was nicht passt, oder leer\", \"besser\": \"wie die Antwort besser gewesen wäre, kurz\"}"
+)
+
+
+def _judge_shadow(llm, config: dict, chat: str, row: dict) -> dict:
+    import json
+    import re
+
+    from whatsapp import llm_util as U
+
+    real = (row.get("user_reply") or {}).get("text") or "(hat noch nicht geantwortet)"
+    user = f"Verlauf:\n{chat}\n\nLetzte Nachricht der Person: {row['incoming_text']}\n\nKI-Entwurf: {row['draft']}\n\n" \
+           f"Echte Antwort des Nutzers: {real}"
+    try:
+        raw = U.ask(llm, config, _JUDGE, user, model=config["models"].get("responder"), max_tokens=3000,
+                    temperature=0.2, think=True)
+        return json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+    except Exception as exc:  # noqa: BLE001 - one unparseable verdict must not kill the whole report
+        return {"problem": f"Bewertung fehlgeschlagen: {exc}"}
+
+
+@auto_app.command("report")
+def wa_auto_report(days: int = typer.Option(0, "--days", help="How many days back (0 = today).")) -> None:
+    """Evening report of a shadow test day: their message, the AI draft and your real reply side by side, each judged
+    by the local model, plus what to improve. Written to a private file; the terminal shows numbers only."""
+    import os
+    from datetime import datetime, timedelta
+
+    from whatsapp import llm_util as U
+    from whatsapp.autoreply import shadow_rows
+
+    console = Console()
+    config = load_config()
+    start = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days)
+    llm = OllamaClient()
+    out = [f"# Schatten-Test {start:%Y-%m-%d}" + (f" (+{days} Tage)" if days else ""), ""]
+    verdicts = []
+    with open_store(config) as store:
+        rows = shadow_rows(store, int(start.timestamp()))
+        for i, row in enumerate(rows, 1):
+            name = (store.conn.execute("SELECT name FROM wa_chats WHERE jid=?", (row["contact_jid"],)).fetchone()
+                    or {"name": None})["name"] or row["contact_jid"]
+            hist = store.conn.execute(
+                "SELECT from_me, text FROM wa_messages WHERE chat_jid=? AND timestamp<=? AND type='text' "
+                "ORDER BY timestamp DESC LIMIT 12", (row["contact_jid"], row["incoming_ts"])).fetchall()
+            chat = "\n".join(f"{'Ich' if h['from_me'] else name}: {h['text']}" for h in reversed(hist))
+            console.print(f"[dim]bewerte {i}/{len(rows)} ...[/dim]")
+            v = _judge_shadow(llm, config, chat, row)
+            verdicts.append(v)
+            real = row.get("user_reply") or {}
+            when = datetime.fromtimestamp(row["send_at"]).strftime("%H:%M") if row.get("send_at") else "-"
+            out += [f"## {i}. {name} ({row['status']}{', ' + row['reason'] if row.get('reason') else ''}, hätte gesendet {when})",
+                    f"- **Sie:** {row['incoming_text']}", f"- **KI:** {row['draft']}",
+                    f"- **Du wirklich:** {real.get('text') or '(keine Antwort)'}",
+                    f"- Stil {v.get('stil', '?')}/5 · Inhalt {v.get('inhalt', '?')}/5 · "
+                    f"{'hätte ich geschickt' if v.get('senden') else 'hätte ich NICHT geschickt'}",
+                    *( [f"- Problem: {v['problem']}"] if v.get("problem") else [] ),
+                    *( [f"- Besser: {v['besser']}"] if v.get("besser") else [] ), ""]
+    if not rows:
+        console.print("[dim]Keine Schatten-Antworten in diesem Zeitraum.[/dim]")
+        return
+    scored = [v for v in verdicts if isinstance(v.get("stil"), int)]
+    avg = lambda k: sum(v[k] for v in scored) / len(scored) if scored else 0  # noqa: E731
+    ok = sum(1 for v in verdicts if v.get("senden"))
+    problems = "\n".join(f"- {v['problem']}" for v in verdicts if v.get("problem"))
+    summary = U.ask(llm, config, "Fasse auf Deutsch in 5-8 Stichpunkten zusammen, was an diesen automatischen "
+                    "WhatsApp-Antworten systematisch verbessert werden muss (Muster, nicht Einzelfälle), sortiert nach "
+                    "Wichtigkeit.", problems or "keine Probleme gemeldet", model=config["models"].get("responder"),
+                    max_tokens=3000, think=True) if problems else "Keine Probleme gemeldet."
+    head = [f"**{len(rows)} Antworten** · Stil Ø {avg('stil'):.1f}/5 · Inhalt Ø {avg('inhalt'):.1f}/5 · "
+            f"**{ok}/{len(rows)} hätte ich so geschickt**", "", "## Was verbessert werden muss", summary, ""]
+    out[2:2] = head
+    path = (osport.config_home() if osport.is_windows() else Path.home() / ".config") / "agent" / "reports" / f"shadow-{start:%Y-%m-%d}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(out))
+    os.chmod(path, 0o600)
+    console.print(f"{len(rows)} Antworten · Stil Ø {avg('stil'):.1f} · Inhalt Ø {avg('inhalt'):.1f} · "
+                  f"{ok}/{len(rows)} sendbar\nBericht: [bold]{path}[/bold]")
+
+
 @auto_app.command("draft")
 def wa_auto_draft() -> None:
     """Draft mode — draft + hold replies for review, never send."""
@@ -624,7 +754,9 @@ def wa_auto_flush() -> None:
 
     It syncs itself rather than relying on the watcher: if the watcher dies, the
     auto-replier must still see incoming messages, or it silently answers nothing."""
-    if not _send_allowed():
+    config = load_config()
+    shadow = config["whatsapp"].get("auto_reply", {}).get("mode") == "shadow"
+    if not shadow and not _send_allowed():
         Console().print(SEND_OFF + " Kein Auto-Antwort-Zyklus.")
         return
     from agent.memory.vectors import VectorIndex
@@ -632,7 +764,6 @@ def wa_auto_flush() -> None:
     from whatsapp.autoreply import flush_due, handle_inbound, nudge_if_quiet
     from whatsapp.ingest import sync as wa_sync_
 
-    config = load_config()
     # Same backend choice as the watcher: the PC's GPU over the reverse tunnel if
     # it's up, else local. NOT a bare OllamaClient() — that pins us to the laptop's
     # CPU, where the 5.4GB responder gets OOM-killed in 7GB of RAM.
@@ -643,10 +774,21 @@ def wa_auto_flush() -> None:
             wa_sync_(store, VectorIndex(store), llm, config, bridge)
         except Exception as exc:  # noqa: BLE001 - a failed sync must not stop a due send
             Console().print(f"[yellow]sync failed: {exc}[/yellow]")
+        try:  # today's plans texted to yourself, so the drafts can decline clashing plans
+            from whatsapp.daily_note import ingest_from_self_chat
+
+            ingest_from_self_chat(store, bridge)
+        except Exception:  # noqa: BLE001 - the note is a nice-to-have, never a cycle-breaker
+            pass
         handle_inbound(store, llm, config)
-        n = flush_due(store, config, bridge)
+        send_via = None if shadow else bridge  # shadow test day: the bridge only receives, nothing can be handed to it
+        n = flush_due(store, config, send_via)
         # Loop mode (off by default): revive a chat that's gone quiet.
-        n += nudge_if_quiet(store, llm, config, bridge)
+        n += nudge_if_quiet(store, llm, config, send_via)
+    if shadow:
+        if n:
+            Console().print(f"[magenta]Shadow: {n} reply(s) would have been sent (nothing was).[/magenta]")
+        return
     if n:
         Console().print(f"[green]Sent {n} message(s).[/green]")
 

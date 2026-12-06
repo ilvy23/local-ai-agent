@@ -1,0 +1,14 @@
+# WhatsApp login/session, shared secret and message stores: never in git
+bridge/auth/
+bridge/auth*/
+bridge/bridge-token.txt
+bridge/allowed-send.txt
+bridge/*.db
+bridge/*.db-*
+bridge/*.log
+bridge/node_modules/
+*.db
+*.db-*
+*.log
+__pycache__/
+.qwen/

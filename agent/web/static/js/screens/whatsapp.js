@@ -37,7 +37,7 @@ const body = (m) => m.text || `[${m.type || "message"}]`;
 const NOT_INSTALLED = [E("WhatsApp plugin not installed", "The WhatsApp plugin lives outside the repo (code only, in the plugin folder). Install it, then come back. Existing synced messages can still be read in Chats.", "agent wa --help")];
 
 // state shared between tabs / reloads of this screen
-const st = { handle: null, openChat: null, person: null, persona: null, depth: 0, effort: "medium", draft: "", incoming: "", syncDays: 0, k: 24, n: 4, epochs: 4, explain: false, name: "" };
+const st = { handle: null, openChat: null, person: null, persona: null, depth: 0, effort: "medium", incoming: "", syncDays: 0, k: 24, n: 4, epochs: 4, explain: false, name: "" };
 
 // ------------------------------------------------------------------------------------------------ jobs
 
@@ -227,7 +227,7 @@ async function syncTab(vk) {
 
 // ------------------------------------------------------------------------------------------------ profiles tab
 
-const PROFILE_KINDS = ["profile", "deep", "summary", "speech", "vibe", "health", "repair", "redflags", "predict", "summaries", "drain", "reflect"];
+const PROFILE_KINDS = ["profile", "deep", "summary", "speech", "vibe", "summaries", "drain"];
 
 async function profilesTab(vk) {
   const o = await get("/overview");
@@ -238,11 +238,10 @@ async function profilesTab(vk) {
   const act = (action, label, extra = {}) => ({ l: label, ...extra.btn, onClick: async (c) => {
     const it = c.item;
     if (extra.confirm && !(await sure(extra.confirm[0], extra.confirm[1], "Run", true))) return;
-    if (action === "predict" && !st.draft.trim()) throw new Error("Write the draft message to judge in the field below first.");
-    await post(`/people/${encodeURIComponent(it.jid)}/jobs`, { action, depth: st.depth || null, effort: st.effort, text: action === "vibe" ? st.incoming : st.draft, confirm: !!extra.confirm });
+    await post(`/people/${encodeURIComponent(it.jid)}/jobs`, { action, depth: st.depth || null, effort: st.effort, text: action === "vibe" ? st.incoming : "", confirm: !!extra.confirm });
     toast("Started"); c.reload({ silent: false });
   } });
-  const sec = [B("warn", "Deep analysis runs a big model on this PC", "Deep profiles, red-flag scans and reaction predictions use the large model and can take several minutes. Nothing leaves the PC. They ask before they start.")];
+  const sec = [B("warn", "Deep analysis runs a big model on this PC", "Deep profiles use the large model and can take several minutes. Nothing leaves the PC. They ask before they start.")];
   sec.push({
     k: "ld", title: "People and chats", sel: idx, emptyText: "No synced chats yet. Use the Sync tab.",
     items: people.map((p) => ({ t: p.name || p.jid, sub: `${nf(p.total)} messages`, jid: p.jid, group: p.is_group,
@@ -259,10 +258,8 @@ async function profilesTab(vk) {
       if (d.queued) rows.push(["Queue", "In the overnight deep-analysis queue"]);
       const acts = d.is_group
         ? [act("summary", "Summarize chat", { btn: { primary: true } }), { l: "Forget summary", danger: true, onClick: async (c) => { if (await sure("Forget this summary?", "The stored summary is deleted. It can be regenerated.", "Forget", true)) { await api.del(`/api/wa/people/${encodeURIComponent(it.jid)}/summary`); c.reload({ silent: false }); } } }]
-        : [act("profile", "Build profile", { btn: { primary: true } }), act("summary", "Summarize chat"), act("speech", "Speech profile"), act("vibe", "Vibe check"), act("health", "Friendship health"), act("repair", "Repair suggestions"),
+        : [act("profile", "Build profile", { btn: { primary: true } }), act("summary", "Summarize chat"), act("speech", "Speech profile"), act("vibe", "Vibe check"),
           act("deep", "Deep analysis…", { confirm: ["Run deep analysis?", "This uses the big model on this PC and takes several minutes. Nothing leaves the PC."], btn: { danger: true } }),
-          act("redflags", "Red-flag scan…", { confirm: ["Scan for red flags?", "Big model, slow. Read the result with care: it is a model's guess."], btn: { danger: true } }),
-          act("predict", "Predict reaction…", { confirm: ["Predict their reaction?", "Judges the draft below on the big model. The draft is NOT sent anywhere."], btn: { danger: true } }),
           { l: d.queued ? "Remove from queue" : "Queue for overnight", onClick: async (c) => { d.queued ? await api.del(`/api/wa/queue/${encodeURIComponent(it.jid)}`) : await post(`/queue/${encodeURIComponent(it.jid)}`); c.reload({ silent: false }); } },
           { l: "Forget summary", danger: true, onClick: async (c) => { if (await sure("Forget this summary?", "Deleted from the database; it can be regenerated.", "Forget", true)) { await api.del(`/api/wa/people/${encodeURIComponent(it.jid)}/summary`); c.reload({ silent: false }); } } },
           { l: "Forget profiles", danger: true, onClick: async (c) => { if (await sure("Forget the stored profiles?", "Deletes the profile and the deep profile of this person. They can be regenerated.", "Forget", true)) { await api.del(`/api/wa/people/${encodeURIComponent(it.jid)}/profile?deep=1`); c.reload({ silent: false }); } } }];
@@ -272,16 +269,12 @@ async function profilesTab(vk) {
   sec.push(G("Options for the actions above", [
     { label: "Depth", help: "Analyse the latest N messages (0 = the default; at most 1000, summaries 3000).", ctl: "nm", val: st.depth, def: 0, onChange: (v) => { st.depth = Math.max(0, Number(v) || 0); } },
     { label: "Deep-analysis effort", help: "Deeper means more passes and more messages.", ctl: "seg:low|medium|high|max", val: st.effort, def: "medium", onChange: (v) => { st.effort = v; } },
-    { label: "Draft message to judge", help: "Only for Predict reaction. It is read by the model, never sent.", ctl: "ta", val: st.draft, def: "", onChange: (v) => { st.draft = v; } },
     { label: "Read the vibe as if they had just written", help: "Optional, for Vibe check.", ctl: "tx", val: st.incoming, def: "", onChange: (v) => { st.incoming = v; } }]));
   sec.push(...await jobsFor(PROFILE_KINDS, vk));
   sec.push(A([
-    { l: "Summarize all chats…", onClick: async (c) => { if (await sure("Summarize all chats?", "Runs the background model over every eligible chat. This can take a long time.", "Start")) await start(c, "/summaries/run", { confirm: true })(); } },
-    { l: "Reflect on how I show up", onClick: (c) => start(c, "/reflect", {})() }]));
+    { l: "Summarize all chats…", onClick: async (c) => { if (await sure("Summarize all chats?", "Runs the background model over every eligible chat. This can take a long time.", "Start")) await start(c, "/summaries/run", { confirm: true })(); } }]));
   sec.push(T("Overnight deep-analysis queue", ["Contact", ""], queue.map((q) => ({ cells: [q.label, { t: "Remove", btn: true, onClick: async () => { await api.del(`/api/wa/queue/${encodeURIComponent(q.jid)}`); vk.reload({ silent: false }); } }] })),
     [{ l: "Run queue now…", disabled: !queue.length, onClick: async (c) => { if (await sure("Run the queue?", "Runs the big model on every queued chat, one after another.", "Run", true)) await start(c, "/queue/run/drain", { effort: st.effort === "medium" ? "high" : st.effort, force: true, confirm: true })(); } }]));
-  const refl = (await get("/digest/overview")).files.reflections;
-  sec.push(fileViewer("reflections", "Past self-reflections", refl, "No saved reflections yet."));
   const setNum = (key) => async (v) => { const n = Number(v); if (!Number.isInteger(n)) throw new Error("Whole number please."); await api.put("/api/wa/config", { key, value: n }); };
   sec.push(G("Thresholds", [
     { label: "Minimum messages for a profile", help: "Below this the person is skipped.", ctl: "nm", val: o.settings.min_messages, def: 5, onChange: setNum("min_messages") },
@@ -293,14 +286,13 @@ async function profilesTab(vk) {
 // ------------------------------------------------------------------------------------------------ digest tab
 
 async function digestTab(vk) {
-  const [o, moments, nud] = await Promise.all([get("/digest/overview"), get("/moments").catch(() => null), get("/nudges").catch(() => null)]);
+  const [o, moments] = await Promise.all([get("/digest/overview"), get("/moments").catch(() => null)]);
   if (!o.installed) return NOT_INSTALLED;
   const brief = {};
   const sec = [C("Today", [
     { t: "Daily digest", s: o.digest_cursor ? `last made ${dt(o.digest_cursor)}` : "none yet", tag: o.files.digests.length ? "ok:saved" : "neutral:empty" },
     { t: "Daily note", s: o.note ? o.note.note.split("\n")[0].slice(0, 80) : "not written today", tag: o.note ? "ok:saved" : "neutral:empty" },
-    { t: "Moments", s: moments ? `${moments.length} from this date in earlier years` : "unavailable", tag: moments && moments.length ? "info:" + moments.length : "neutral:none" },
-    { t: "Nudges", s: nud ? `${nud.nudges.length} due, ${nud.hidden} hidden` : "unavailable", tag: nud && nud.nudges.length ? "warn:due" : "neutral:none" }])];
+    { t: "Moments", s: moments ? `${moments.length} from this date in earlier years` : "unavailable", tag: moments && moments.length ? "info:" + moments.length : "neutral:none" }])];
   sec.push(...await jobsFor(["digest", "day_summary", "weekly_summary"], vk));
   sec.push(A([
     { l: "Generate digest", primary: true, onClick: (c) => start(c, "/digest/jobs", { kind: "digest" })() },
@@ -317,15 +309,9 @@ async function digestTab(vk) {
   sec.push(fileViewer("day-log", "Day log (events as messages arrive)", o.files["day-log"], "No day log yet."));
   if (moments) sec.push({ k: "ld", title: "On this day", emptyText: "No messages from this date in earlier years.", items: moments.map((m) => ({ t: m.label, sub: `${m.years_ago} year(s) ago`, tag: "info:" + m.count })),
     detailFor: async (it, i) => ({ title: it.t, rows: moments[i].lines.map((l) => [l.split(":")[0], l.split(":").slice(1).join(":").trim()]).concat(moments[i].count > moments[i].lines.length ? [["More", `and ${moments[i].count - moments[i].lines.length} more`]] : []), acts: [] }) });
-  if (nud) sec.push({ k: "ld", title: "Nudges", emptyText: "No friendship has gone unusually quiet.", items: nud.nudges.map((n) => ({ t: n.label, sub: `silent ${n.silent_days} d, usually every ${n.cadence_days} d`, tag: "warn:" + n.overdue + "x overdue", jid: n.jid })),
-    detailFor: async (it) => ({ title: it.t, rows: [["Why", "Quiet for much longer than your usual rhythm and you wrote last or they did."], ["Overdue", String(it.tag).replace(/^\w+:/, "")]],
-      acts: [{ l: "Open chat", primary: true, onClick: () => { st.openChat = it.jid; st.handle.setTab("chats"); } },
-        { l: "Dismiss", onClick: async (c) => { await post(`/nudges/${encodeURIComponent(it.jid)}/hide`, { hours: 720 }); toast("Hidden for 30 days (in this app only)"); c.reload({ silent: false }); } },
-        { l: "Snooze 1 h", onClick: async (c) => { await post(`/nudges/${encodeURIComponent(it.jid)}/hide`, { hours: 1 }); c.reload({ silent: false }); } }] }) });
   sec.push(G("Schedule and delivery", [
     { label: "Generate digest at", help: "Not available yet: the background worker makes one digest a day, 24 h after the previous one. There is no time setting.", ctl: "tx", val: "automatic", def: "automatic", disabled: true },
-    { label: "Deliver as", help: "Not available yet: digests are shown here and saved to a file; there are no notifications.", ctl: "seg:In app|Notification", val: "In app", def: "In app", disabled: true },
-    { label: "Nudges", help: "Always computed from your chat rhythm; there is no switch. Dismiss and snooze only hide them in this app.", ctl: "sw", val: true, def: true, disabled: true }]));
+    { label: "Deliver as", help: "Not available yet: digests are shown here and saved to a file; there are no notifications.", ctl: "seg:In app|Notification", val: "In app", def: "In app", disabled: true }]));
   return sec;
 }
 
@@ -368,13 +354,13 @@ async function personaTab(vk) {
       { l: card ? "Rebuild persona card…" : "Build persona card…", primary: true, onClick: ask("Build the persona card?", "The big model reads the whole chat history on this PC (several minutes). Every fact on the card is backed by a verified quote. Nothing is sent.", j("build")) },
       { l: "Evaluate…", disabled: !card, onClick: ask("Evaluate the persona?", "Replays held-out real exchanges and compares them with the persona and a plain-prompt control. Uses the model for a while.", j("eval")) },
       { l: "Prepare training data…", disabled: !card, onClick: ask("Write the training data?", "Writes your chat with this person as a training file (ChatML jsonl) in the personas folder on this PC. Nothing is trained yet.", j("export")) },
-      { l: "Train LoRA…", disabled: !o.env.training, onClick: ask("Train the persona?", "Fine-tunes a local model on your GPU for a long time, using this chat. Training stops any other model work. You can stop it.", j("clone")) }]));
+      { l: "Train LoRA…", disabled: !o.env.training, onClick: ask("Does this person know about it and agree?", "A clone imitates a real person. Only train it if they agreed. Training fine-tunes a small local model on your GPU using this chat (minutes to an hour); it stops other model work while it runs and you can stop it.", j("clone")) }]));
     sec.push(G("Evaluation and training options", [
       { label: "Exchanges to replay", ctl: "nm", val: st.k, def: 24, onChange: (v) => { st.k = Math.max(4, Math.min(100, Number(v) || 24)); } },
       { label: "Candidates per reply", help: "More is better and slower.", ctl: "nm", val: st.n, def: 4, onChange: (v) => { st.n = Math.max(1, Math.min(10, Number(v) || 4)); } },
       { label: "Training epochs", help: "More fits closer and takes longer.", ctl: "nm", val: st.epochs, def: 4, onChange: (v) => { st.epochs = Math.max(1, Math.min(20, Number(v) || 4)); } },
       { label: "Show candidate scores in the chat", ctl: "sw", val: st.explain, def: false, onChange: (v) => { st.explain = v; } }]));
-    if (!o.env.training) sec.push(X("Training is not available yet", `The training environment (${o.env.dir || "mood-llm"}) is not installed here, so Train LoRA is off. The loss curve and checkpoints are not reported by the training pipeline either, only its stage and progress.`));
+    if (!o.env.training) sec.push(X("Training is not available yet", `The training environment (${o.env.dir || "clone-env"}) is not set up yet, so Train LoRA is off. Run \`nightage wa clone-setup\` once in a terminal (downloads Unsloth and PyTorch, a few GB). Training needs a GPU that PyTorch can use.`));
     else sec.push(X("Loss and checkpoints", "The training pipeline reports its stage and progress only, so there is no loss curve or checkpoint list. Evaluation shows the quality instead."));
     const hist = [];
     sec.push({ k: "chat", title: "Try the persona (simulation, nothing is sent)", sendLabel: "Ask the persona", msgs: [], onSend: async (text) => {
@@ -453,7 +439,7 @@ export async function mount(root, ctx) {
       { k: "chats", l: "Chats", load: (vk) => chatsTab(vk, blur) },
       { k: "sync", l: "Sync & ingest", load: syncTab, poll: 8000 },
       { k: "profiles", l: "Profiles & analysis", load: profilesTab },
-      { k: "digest", l: "Digest & nudges", load: digestTab },
+      { k: "digest", l: "Digest", load: digestTab },
       { k: "persona", l: "Persona & auto-reply", load: personaTab },
       { k: "safety", l: "Safety", load: safetyTab },
     ],

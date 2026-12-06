@@ -16,6 +16,7 @@ from fastapi.responses import StreamingResponse
 
 from agent.memory import background
 from agent.memory.recall import build_context
+from agent.memory.store import Store
 from agent.research import evidence as turn_evidence
 from agent.memory.vectors import VectorIndex
 from agent.tui import _embed_message
@@ -75,14 +76,23 @@ def _persisting_emit(
     it isn't something the model said or a tool result it needs to see
     again, only something the frontend needs to redraw the card."""
 
+    own: list[Any] = []
+
+    def add(role: str, event: dict[str, Any]) -> None:
+        # this runs on the event loop while the turn's worker thread writes through `store`: one sqlite connection used from two
+        # threads at once loses commits ("cannot commit - no transaction is active"), so these rows go through a connection of their own
+        if not own:
+            own.append(Store(store.db_path) if isinstance(store, Store) else store)
+        own[0].add_message(session_id, role, json.dumps(event))
+
     async def wrapped(event: dict[str, Any]) -> None:
         _add_mood(event, config)
         if event.get("type") == "file_ready":
-            store.add_message(session_id, "file_card", json.dumps(event))
+            add("file_card", event)
         elif event.get("type") == "block":
-            store.add_message(session_id, "block", json.dumps(event))
+            add("block", event)
         elif event.get("type") in ("sources", "verdict", "verify_result"):
-            store.add_message(session_id, "evidence", json.dumps(event))
+            add("evidence", event)
         await emit(event)
 
     return wrapped

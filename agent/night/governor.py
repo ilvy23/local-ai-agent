@@ -25,7 +25,7 @@ from agent.night import vramhogs as vramhogs_mod
 from agent.night import analyzer, attemptlog, deliverables, evidence, gitbox, guard, handoff as handoff_mod, history as history_mod, mapper, planfile, testwatch
 from agent.night.lessons import Lessons
 from agent.night.queue import Item
-from agent.night.runner import Attempt, Outcome
+from agent.night.runner import Attempt, Outcome, real_session
 from agent.night.handoff import DiffStat, EventSummary
 from agent.night.testwatch import TestState
 
@@ -574,7 +574,7 @@ class Night:
             return
         pidfile.unlink(missing_ok=True)
         try:
-            if os.getsid(pid) == pid:                                          # still alive and the leader of its own session: ours
+            if real_session(pid):                                              # still alive and the leader of its own session: ours (never on Windows)
                 from agent.night import reap
 
                 left = reap.reap_session(pid)

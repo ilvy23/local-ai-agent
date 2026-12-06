@@ -9,6 +9,9 @@ from agent.doctor.probes import model_installed
 
 GB = 1024 ** 3
 _ROLES = (("chat", "Chat model"), ("coding", "Coding model"), ("embed", "Embedding model"))
+# Checked only when set: a missing one fails silently in the feature that uses it, so the doctor has to say it.
+_OPTIONAL_ROLES = (("background", "Background model (memory, summaries)"), ("responder", "WhatsApp reply model"),
+                   ("unrestricted", "Deep analysis model"))
 
 
 def _pull_fix(name: str) -> dict:
@@ -26,8 +29,10 @@ def configured(ctx: Context):
     m = ctx.section("models")
     oll = ctx.ollama
     out: list[Result] = []
-    for key, title in _ROLES:
+    for key, title in _ROLES + tuple(r for r in _OPTIONAL_ROLES if m.get(r[0])):
         name = m.get(key) or ""
+        if name == "auto":
+            continue
         cid = f"model_{key}"
         if not name:
             out.append(Result("warn", "not configured", f"Set models.{key} in config.yaml (`{brand.CMD} settings`).", id=cid, title=title))
@@ -41,7 +46,7 @@ def configured(ctx: Context):
                 detail = f"{name} ({embedmodels.describe(name).label})"
             out.append(Result("ok", detail, id=cid, title=title))
         else:
-            sev = "warn" if key == "coding" else "fail"
+            sev = "fail" if key in ("chat", "embed") else "warn"
             out.append(Result(sev, f"{name} is not installed", f"Run `ollama pull {name}`.", id=cid, title=title, **_pull_fix(name)))
     return out
 
@@ -119,8 +124,10 @@ def fit(ctx: Context):
     m = ctx.section("models")
     out = []
     seen = set()
-    for key, title in _ROLES:
+    for key, title in _ROLES + tuple(r for r in _OPTIONAL_ROLES if m.get(r[0])):
         name = m.get(key) or ""
+        if name == "auto":
+            continue
         if not name or name in seen or not model_installed(name, oll.models):
             continue
         seen.add(name)

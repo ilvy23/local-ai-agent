@@ -14,6 +14,8 @@ from agent.doctor.probes import OllamaInfo
 from agent.ui import style
 from tests._doctorfake import CFG, GB, UP, FakeProbes, G
 
+core.discover()  # register every check, whatever ran before this module
+
 
 @pytest.fixture(autouse=True)
 def _plugins_dir(tmp_path, monkeypatch):
@@ -283,3 +285,18 @@ def test_render_survives_empty_report():
     buf = io.StringIO()
     rpt.render(rpt.Report(), style.make_console(width=40, plain=True, file=buf), plain=True)
     assert "0 ok" in buf.getvalue()
+
+
+def test_a_missing_background_model_is_reported(monkeypatch):
+    """Memory, summaries and the vibe read run on models.background; a deleted one used to fail silently."""
+    from types import SimpleNamespace
+
+    from agent.doctor.checks import models
+
+    ctx = SimpleNamespace(section=lambda name: {"chat": "a:1", "coding": "a:1", "embed": "e:1", "background": "gone:7b"},
+                          ollama=SimpleNamespace(reachable=True, models={"a:1": 1, "e:1": 1}))
+    import inspect
+
+    res = {r.id: r for r in inspect.unwrap(models.configured)(ctx)}
+    assert res["model_background"].status == "warn" and "gone:7b" in res["model_background"].detail
+    assert "model_responder" not in res

@@ -1,0 +1,20 @@
+{
+  "name": "wa-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only WhatsApp companion bridge for the companion agent (localhost HTTP API).",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test-smoke.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "6.7.23",
+    "better-sqlite3": "^11.10.0",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

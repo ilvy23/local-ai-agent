@@ -64,13 +64,12 @@ def env(monkeypatch, tmp_path):
         "ingest": NS(sync=lambda store, vec, llm, config, bridge, embed=True: calls.append(("sync", embed)) or {"new_messages": 3, "chats": 2, "contacts": 1},
                      _set_state=lambda store, k, v: calls.append(("state", k, v)), _embed_backlog=lambda *a: 0),
         "profile": NS(build_profile=lambda store, llm, config, jid, depth=None: "A kind person." if jid.startswith("a@") else None),
-        "unrestricted": NS(IMPRESSIONS_HEADER="H:", build_unrestricted_profile=lambda *a, **k: "deep", redflags=lambda *a, **k: "none", predict_reaction=lambda *a, **k: "ok"),
+        "unrestricted": NS(IMPRESSIONS_HEADER="H:", build_unrestricted_profile=lambda *a, **k: "deep"),
         "tools": NS(resolve_contact=lambda store, e: NS(jid=e if "@" in e else None, name=e, ambiguous=False, matches=[]), register_wa_tools=lambda reg, *a: None),
-        "nudges": NS(going_quiet=lambda store: [{"jid": "a@s.whatsapp.net", "label": "Test Alice", "silent_days": 9, "cadence_days": 1.0, "overdue": 9.0}]),
         "moments": NS(on_this_day=lambda store: []),
         "queue": NS(list_queue=lambda store: [], add=lambda s, j: True, remove=lambda s, j: True),
         "persona": NS(ensure_tables=lambda s: None, load_card=lambda s, j: None, reply_as=lambda *a, **k: {"messages": ["sure"], "candidates": [{"messages": ["sure"]}], "chosen": 0}),
-        "persona_clone": NS(PYTHON="/nonexistent/python", MOOD_LLM_DIR="/nonexistent", list_candidate_contacts=lambda s: [], rename_clone=lambda *a: True),
+        "persona_clone": NS(env_problem=lambda need_gpu=True: "not set up", CLONE_ENV="/nonexistent", list_candidate_contacts=lambda s: [], rename_clone=lambda *a: True),
     }
     monkeypatch.setattr(core, "installed", lambda: True)
     monkeypatch.setattr(core, "plugin_root", lambda: plug)
@@ -140,7 +139,8 @@ def test_analysis_rules(env):
     a = "a@s.whatsapp.net"
     assert wait(c, c.post(f"/api/wa/people/{a}/jobs", json={"action": "profile"}).json())["result"]["text"] == "A kind person."
     assert c.post(f"/api/wa/people/{a}/jobs", json={"action": "deep"}).status_code == 400            # needs confirm
-    assert c.post(f"/api/wa/people/{a}/jobs", json={"action": "predict", "confirm": True}).status_code == 400   # needs a draft
+    for gone in ("health", "repair", "redflags", "predict"):                                         # removed actions
+        assert c.post(f"/api/wa/people/{a}/jobs", json={"action": gone, "confirm": True}).status_code == 400
     assert c.post("/api/wa/people/g@g.us/jobs", json={"action": "profile"}).status_code == 400        # groups
     assert c.post(f"/api/wa/people/{a}/jobs", json={"action": "bogus"}).status_code == 400
     j = wait(c, c.post("/api/wa/people/b@s.whatsapp.net/jobs", json={"action": "profile"}).json())
@@ -180,17 +180,15 @@ def test_config_numbers_are_validated(env):
     assert c.put("/api/wa/config", json={"key": "bridge_url", "value": 1}).status_code == 400
 
 
-def test_digest_files_and_nudges(env, tmp_path):
+def test_digest_files(env, tmp_path):
     c, cfg, *_ = env
     d = tmp_path / "digests"; d.mkdir()
     (d / "2026-01-01.md").write_text("# Digest")
     assert c.get("/api/wa/digest/files/digests/2026-01-01.md").json()["text"] == "# Digest"
     assert c.get("/api/wa/digest/files/digests/..%2Ft.db").status_code == 404
     assert c.get("/api/wa/digest/files/nope/x.md").status_code == 404
-    assert len(c.get("/api/wa/nudges").json()["nudges"]) == 1
-    assert c.post("/api/wa/nudges/a@s.whatsapp.net/hide", json={"hours": 1}).status_code == 200
-    n = c.get("/api/wa/nudges").json()
-    assert n["nudges"] == [] and n["hidden"] == 1
+    assert c.get("/api/wa/digest/files/reflections").status_code == 404
+    assert c.get("/api/wa/nudges").status_code == 404 and c.post("/api/wa/reflect", json={}).status_code in (404, 405)
 
 
 def test_persona_needs_confirm_and_says_nothing_is_sent(env):

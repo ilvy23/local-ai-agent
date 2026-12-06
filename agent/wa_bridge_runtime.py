@@ -35,7 +35,10 @@ from typing import Any
 
 import httpx
 
-_PLUGIN_DIR = os.path.expanduser("~/.config/agent/plugins")
+from agent import osport
+from agent.plugins import plugin_dir
+
+_PLUGIN_DIR = str(plugin_dir())
 START_WAIT_S = 8.0
 STOP_WAIT_S = 5.0
 
@@ -72,7 +75,7 @@ _prev_handlers: dict[int, Any] = {}
 def _kill_group(pid: int, sig: int) -> None:
     with contextlib.suppress(ProcessLookupError, PermissionError, OSError):
         try:
-            os.killpg(pid, sig)
+            osport.kill_group(pid, sig)
         except ProcessLookupError:
             os.kill(pid, sig)
 

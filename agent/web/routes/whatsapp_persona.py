@@ -44,7 +44,7 @@ def _count_lines(p: Path) -> int | None:
 def _env() -> dict[str, Any]:
     try:
         pc = core.mod("persona_clone")
-        return {"training": bool(Path(pc.PYTHON).exists() and (Path(pc.MOOD_LLM_DIR) / "clone_pipeline.py").exists()), "dir": str(pc.MOOD_LLM_DIR)}
+        return {"training": pc.env_problem(need_gpu=False) is None, "dir": str(pc.CLONE_ENV)}   # the GPU is checked when training starts
     except core.PluginMissing:
         return {"training": False, "dir": ""}
 

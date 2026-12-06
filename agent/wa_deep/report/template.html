@@ -1,0 +1,1470 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--__TITLE__--> - Chat-Explorer</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212a;--line:#2a2f3a;--fg:#e4e7ee;--dim:#98a0b3;--acc:#7cc4ff;--warn:#ffb86b;--ok:#6fd6a3;--bad:#ff7b8a;--mark:#5b4a00}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:3px 7px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.on{background:#25405a;border-color:var(--acc)}
+textarea{width:100%;resize:vertical;min-height:48px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+#top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top h1{font-size:14px;margin:0 8px 0 0}
+#top .grp{display:flex;gap:4px;align-items:center}
+#top .lbl{color:var(--dim);font-size:11px}
+#warn{color:var(--warn);font-size:11px;margin-left:auto}
+#main{display:grid;grid-template-columns:250px minmax(0,1fr) 380px;min-height:0}
+#left,#right{background:var(--panel);overflow:auto;padding:8px;min-height:0}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+#center{display:grid;grid-template-rows:minmax(0,1fr) 84px;min-width:0;min-height:0}
+#stage{position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#cv.drag{cursor:grabbing}
+#strip{width:100%;height:84px;display:block;border-top:1px solid var(--line);cursor:pointer}
+#tip{position:absolute;pointer-events:none;background:#000d;border:1px solid var(--line);padding:4px 7px;border-radius:5px;max-width:320px;font-size:12px;display:none;z-index:5;white-space:pre-wrap}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin:12px 0 5px}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}.row>input[type=text],.row>input[type=search]{flex:1;min-width:0}
+.tab{display:flex;gap:2px;margin-bottom:8px;flex-wrap:wrap}.tab button{flex:1}
+.topic{display:flex;gap:4px;align-items:center;margin:3px 0}.topic input[type=text]{flex:1;min-width:0;padding:1px 4px}.topic input[type=color]{width:24px;height:22px;padding:0;border:0;background:none}
+.topic .n{color:var(--dim);font-size:11px;min-width:34px;text-align:right}.topic.hid{opacity:.45}
+.msg{padding:5px 7px;border-radius:5px;margin:3px 0;background:var(--panel2);border-left:3px solid var(--line);cursor:pointer;word-wrap:anywhere;white-space:pre-wrap}
+.msg.me{border-left-color:#7cc4ff}.msg.contact{border-left-color:#c79bff}.msg.sel{outline:1px solid var(--acc);background:#22303f}
+.msg .meta{color:var(--dim);font-size:11px;display:block}
+mark{background:var(--mark);color:#ffe9a3;border-radius:2px;padding:0 1px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px;margin:7px 0}
+.card.pin{border-color:var(--warn)}.card.interp{border-style:dashed}
+.card h4{margin:0 0 3px;font-size:13px}.card .claim{color:var(--fg)}
+.chip{display:inline-block;padding:0 6px;border-radius:9px;background:#2a3140;color:var(--dim);font-size:11px;margin-right:4px}
+.chip.high{color:var(--ok)}.chip.medium{color:var(--warn)}.chip.low{color:var(--bad)}
+.ev{border-left:2px solid var(--ok);padding-left:6px;margin:5px 0}.ev.counter{border-left-color:var(--bad)}.ev.dis{opacity:.5;text-decoration:line-through}
+.ev .acts{display:flex;gap:4px;margin-top:2px}.ev .acts button{padding:0 6px;font-size:11px}
+.dim{color:var(--dim)}.small{font-size:11px}
+.statcv{width:100%;height:150px;display:block;background:var(--panel2);border-radius:6px;margin:4px 0}
+.chk{display:flex;gap:4px;align-items:center;margin:2px 0}
+.hint{color:var(--dim);font-size:11px;margin:4px 0}
+#main.g{grid-template-columns:minmax(0,1fr) 380px}#main.g #left{display:none}#main.g #strip{height:96px;cursor:default}#main.g #center{grid-template-rows:minmax(0,1fr) 96px}#main.g #stage{background:#1e1e1e}
+#main:not(.g) #gp,#main:not(.g) #gl,#main:not(.g) #gtip{display:none!important}#main:not(.g) #gfocus{visibility:hidden}
+#gtip{position:absolute;pointer-events:none;z-index:7;display:none;max-width:300px;padding:9px 11px;border-radius:10px;background:rgba(34,34,40,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 28px #000a;font-size:12px}
+#gtip .tr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0}#gtip .tx{margin:5px 0;color:#f0f0f4;line-height:1.4}#gtip .dim{color:#a0a0aa}
+.cp{display:inline-flex;gap:5px;align-items:center;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.08);font-size:11px;color:#d6d6dc}.cp i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#gl{position:absolute;left:10px;bottom:10px;z-index:6;background:rgba(34,34,38,.86);border:1px solid #3b3b3b;border-radius:8px;font-size:11px;color:#d0d0d6;max-width:230px;max-height:55%;overflow:auto}
+#gl .lh{background:none;border:0;color:#d0d0d6;padding:6px 10px;width:100%;text-align:left;font-weight:600}#gl .lb{padding:0 10px 8px}#gl .lr{display:flex;gap:7px;align-items:center;margin:3px 0}
+#gl .lr i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}#gl .lr i.sm{width:5px;height:5px;background:#aaa}#gl .lr i.lg{width:12px;height:12px;background:#aaa}#gl .lr i.ring{background:none;border:1.5px solid #fff}
+#gl .grad{width:100px;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(220,75%,62%),hsl(130,75%,62%),hsl(30,75%,62%))}#gl .ls{margin-top:7px;color:#8a8f98;text-transform:uppercase;letter-spacing:.05em;font-size:10px}#gl .lx{margin-top:5px;color:#8a8f98}
+#gfocus{position:absolute;left:10px;top:10px;z-index:6;display:none;gap:6px;align-items:center;background:rgba(34,34,38,.9);border:1px solid #3b3b3b;border-radius:18px;padding:4px 10px;font-size:12px;color:#ddd}#gfocus button{background:none;border:0;color:#9fa6ff;padding:0 2px}#gfocus .dim{color:#777}
+.bar{display:flex;height:7px;border-radius:4px;overflow:hidden;background:#2a2a2e;margin:2px 0 8px}.bar span{display:block;height:100%}
+#gp .gt{flex:1;text-align:left;font-weight:600;color:#cfcfd6;padding-left:6px;line-height:20px}
+#gp{position:absolute;top:10px;right:10px;width:274px;max-height:calc(100% - 20px);overflow:auto;background:#262626;border:1px solid #3b3b3b;border-radius:8px;color:#dcddde;font-size:12px;z-index:6;box-shadow:0 6px 24px #0009}
+#gp.min{width:auto;overflow:visible}
+#gp .gh{display:flex;justify-content:flex-end;gap:4px;padding:6px 6px 4px;align-items:center}#gp .gh button{background:none;border:0;color:#a0a0a0;font-size:15px;padding:0 6px;line-height:20px}#gp .gh button:hover{color:#fff}
+#gp details{border-top:1px solid #333}#gp summary{cursor:pointer;padding:8px 10px;font-weight:600;list-style:none}#gp summary::-webkit-details-marker{display:none}
+#gp summary::before{content:'▸ ';color:#888}#gp details[open]>summary::before{content:'▾ '}
+#gp .gb{padding:0 10px 10px}#gp input,#gp select{background:#1e1e1e;border-color:#3b3b3b;color:#dcddde}
+.grow{display:flex;align-items:center;gap:8px;margin:7px 0}.grow .t{flex:1}.grow input[type=range]{width:100%;padding:0;accent-color:#7b6cd9}.gcol{flex-direction:column;align-items:stretch;gap:2px;margin:6px 0}.gcol .gl{display:flex;justify-content:space-between}
+input.sw{appearance:none;-webkit-appearance:none;width:30px;height:17px;border-radius:9px;background:#4a4a4a;border:0;padding:0;position:relative;cursor:pointer;flex:none}
+input.sw:checked{background:#7b6cd9}input.sw::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .12s}input.sw:checked::after{left:15px}input.sw:disabled{opacity:.4}
+.gg{display:flex;gap:6px;align-items:center;margin:5px 0}.gg input[type=text]{flex:1;min-width:0}.gg button{background:none;border:0;color:#999;padding:0 4px;font-size:14px}
+input.gdot{appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:50%;padding:0;border:0;background:none;cursor:pointer;flex:none}
+input.gdot::-webkit-color-swatch-wrapper{padding:0}input.gdot::-webkit-color-swatch{border:0;border-radius:50%}input.gdot::-moz-color-swatch{border:0;border-radius:50%}
+#gp .newg{background:#7b6cd9;border:0;color:#fff;width:100%;padding:6px;border-radius:5px;margin-top:6px}#gp .newg:hover{background:#8e80e6}
+#gp .gx{color:#9a9a9a;font-size:11px;margin:3px 0}
+@media(max-width:1000px){#main{grid-template-columns:1fr}#left,#right{max-height:40vh}#app{height:auto}#center{height:70vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="application/json" id="data">/*__DATA__*/</script>
+<script type="application/json" id="state">/*__STATE__*/</script>
+<script>
+(function () {
+'use strict';
+// ---------------------------------------------------------------- data
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+const D = JSON.parse(document.getElementById('data').textContent);
+const META = D.meta || {};
+const CONTACT = META.other || 'Gegenüber';
+const WE = D.msgs, N = WE.ts.length;
+// internal columnar view of the engine data (msgs: n, ts, me, text, kind, mood, topic)
+const M = { id: WE.n.map(String), ts: WE.ts, s: WE.me.map(v => (v ? 0 : 1)), text: WE.text, len: WE.text.map(t => t.length), ms: WE.mood, ml: WE.ts.map(() => 0),
+  topic: WE.topic.map(t => (t < 0 || t == null ? null : String(t))), flags: WE.kind.map(k => (k ? ['Medien'] : [])) };
+D.moodLabels = [''];
+D.topics.forEach(t => { t.id = String(t.id); t.color = t.color || ''; });
+D.edges = D.edges || []; D.findings = D.findings || []; D.epochs = D.epochs || [];
+const EDGE_DE = { callback: 'Rückgriffe', topic: 'Themen', song: 'Songs', reply: 'Antworten', reference: 'Verweise', continuation: 'Fortsetzungen', joke: 'Insider-Witze', unresolved: 'Offene Fäden', contrast: 'Gegensätze' };
+D.edgeKinds = [...new Set(D.edges.map(e => String(e[2])))];
+D.edges = D.edges.map(e => [e[0], e[1], D.edgeKinds.indexOf(String(e[2])), e[3], e[4] || '', e[5] || '']);
+const KIND_LABEL = {}; D.edgeKinds.forEach(k => { KIND_LABEL[k] = EDGE_DE[k] || k; });
+const NK = D.edgeKinds.length;
+const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const KIND_COLOR = ['#ffb86b', '#7cc4ff', '#6fd6a3', '#c79bff', '#ff7b8a', '#f0e07a', '#5fd7d7', '#e58fd0', '#a3c96b'];
+const PALETTE = ['#7cc4ff', '#ffb86b', '#6fd6a3', '#c79bff', '#ff7b8a', '#f0e07a', '#5fd7d7', '#e58fd0', '#a3c96b', '#8fa3ff'];
+const MOOD_COL = ['#8d94a5', '#e0626e', '#e8a06a', '#a9aebb', '#7fcfb1', '#4fd1a0'];
+const MOOD_NAME = ['ohne Wert', 'stark negativ', 'negativ', 'neutral', 'positiv', 'stark positiv'];
+const CONF_DE = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const ts = Float64Array.from(M.ts);
+const ord = Array.from({ length: N }, (_, i) => i).sort((a, b) => ts[a] - ts[b]);
+const rk = new Int32Array(N); ord.forEach((i, r) => { rk[i] = r; });
+let tmin = N ? ts[ord[0]] : 0, tmax = N ? ts[ord[N - 1]] : 1; if (tmax <= tmin) tmax = tmin + 1;
+const idIdx = new Map(); for (let i = 0; i < N; i++) idIdx.set(M.id[i], i);
+const tod = new Float32Array(N), wd = new Uint8Array(N), rnd = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const d = new Date(ts[i] * 1000);
+  tod[i] = (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()) / 86400;
+  wd[i] = (d.getDay() + 6) % 7;
+  let x = (i + 1) * 2654435761 % 4294967296; x = (x ^ (x >>> 15)) * 2246822519 % 4294967296; rnd[i] = (x % 10007) / 10007;
+}
+let maxLen = 1; for (let i = 0; i < N; i++) if (M.len[i] > maxLen) maxLen = M.len[i];
+const topicPos = new Map(); D.topics.forEach((t, i) => topicPos.set(t.id, i));
+const tIdx = Int32Array.from(M.topic, t => (t == null ? -1 : topicPos.has(t) ? topicPos.get(t) : -1));
+const allFlags = [...new Set(M.flags.flat())].sort();
+
+// ---- normalise findings (evidence = {msg_id, phrase, start?, end?, ...})
+const evNorm = c => Object.assign({}, c, { phrase: c.phrase || c.quote || '' });
+D.findings.forEach(f => { f.title = f.title || clip(f.claim || '', 90); f.evidence = (f.evidence || f.cards || []).map(evNorm); f.counter_evidence = (f.counter_evidence || []).map(evNorm); });
+
+// evidence lookups (message index -> highlighted ranges, linked findings)
+const evByMsg = new Map(), refByMsg = new Map();
+function addRef(i, ref) { if (!refByMsg.has(i)) refByMsg.set(i, []); const a = refByMsg.get(i); if (!a.some(r => r.id === ref.id)) a.push(ref); }
+function span(ev) {
+  const i = idIdx.get(String(ev.msg_id).replace(/^m/, '')); if (i == null) return null;
+  const t = M.text[i], p = ev.phrase || '';
+  let s = ev.start, e = ev.end;
+  if (!(Number.isInteger(s) && Number.isInteger(e) && s >= 0 && e <= t.length && s < e && (!p || t.slice(s, e) === p))) {
+    s = -1; e = -1;
+    if (p) { let k = t.indexOf(p); if (k < 0) k = t.toLowerCase().indexOf(p.toLowerCase()); if (k >= 0) { s = k; e = k + p.length; } }
+  }
+  return { i, s, e };
+}
+const counterOf = o => o.counter_evidence || [];
+function indexEvidence(id, label, list, counter) {
+  for (const ev of list) {
+    const sp = span(ev); if (!sp) continue;
+    if (sp.s >= 0) { if (!evByMsg.has(sp.i)) evByMsg.set(sp.i, []); evByMsg.get(sp.i).push([sp.s, sp.e, counter]); }
+    addRef(sp.i, { id, label });
+  }
+}
+D.findings.forEach(f => { const id = 'f:' + f.id; indexEvidence(id, f.title, f.evidence, false); indexEvidence(id, f.title, f.counter_evidence, true); });
+
+// ---------------------------------------------------------------- editable state (localStorage + json file + embedded in saved html)
+// same shape as the engine's state files: notes, tags, topicNames, hidden, merged, pins, pinFindings (+ topicColors, findings edits)
+const SKEY = 'wa-explorer:' + (META.id || META.title || '');
+function emptyState() { return { saved_at: 0, notes: {}, tags: {}, topicNames: {}, topicColors: {}, hidden: [], merged: {}, pins: [], pinFindings: [], findings: {}, graph: null }; }
+function loadState() {
+  let emb = null, loc = null;
+  try { emb = JSON.parse(document.getElementById('state').textContent); } catch (e) { /* none */ }
+  try { loc = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { /* storage blocked */ }
+  const ok = o => o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length;
+  const pick = ok(emb) && (!ok(loc) || (emb.saved_at || 0) > (loc.saved_at || 0)) ? emb : ok(loc) ? loc : {};
+  return Object.assign(emptyState(), pick);
+}
+let S = loadState();
+function persist() { S.saved_at = Date.now(); try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+const stateJson = () => JSON.stringify(Object.assign({ reportId: META.id }, S));
+const fst = id => (S.findings[id] = S.findings[id] || {});
+const isPinned = id => S.pinFindings.includes(id);
+function togglePin(id) { if (isPinned(id)) S.pinFindings = S.pinFindings.filter(x => x !== id); else S.pinFindings.push(id); persist(); }
+
+// ---------------------------------------------------------------- topics (rename / recolor / hide / merge)
+let effT = new Int32Array(N);
+function tState(id) { return { label: S.topicNames[id], color: S.topicColors[id], hidden: S.hidden.map(String).includes(String(id)), mergedInto: S.merged[id] == null ? null : String(S.merged[id]) }; }
+function topicPatch(id, p) {
+  if ('label' in p) S.topicNames[id] = p.label; if ('color' in p) S.topicColors[id] = p.color;
+  if ('hidden' in p) { S.hidden = S.hidden.filter(x => String(x) !== String(id)); if (p.hidden) S.hidden.push(isNaN(+id) ? id : +id); }
+  if ('mergedInto' in p) { if (p.mergedInto) S.merged[id] = isNaN(+p.mergedInto) ? p.mergedInto : +p.mergedInto; else delete S.merged[id]; }
+  persist();
+}
+function topicLabel(t) { return tState(t.id).label || t.label; }
+function topicColor(t, k) { return tState(t.id).color || t.color || PALETTE[k % PALETTE.length]; }
+function resolveTopic(k) { let t = D.topics[k], n = 0; while (t && tState(t.id).mergedInto && n++ < 20) { const j = topicPos.get(tState(t.id).mergedInto); if (j == null) break; t = D.topics[j]; k = j; } return k; }
+function recomputeTopics() { for (let i = 0; i < N; i++) effT[i] = tIdx[i] < 0 ? -1 : resolveTopic(tIdx[i]); }
+const liveTopics = () => D.topics.map((t, k) => k).filter(k => resolveTopic(k) === k);
+
+// ---------------------------------------------------------------- ui state
+const U = { mode: 'graph', gkey: '', ghover: -1, colorBy: 'topic', sel: -1, hover: -1, tab: 'msg', ctx: 6, hl: new Set(), kinds: [],
+  f: { from: '', to: '', sender: '', mmin: -1, mmax: 1, topic: '', flag: '', minLen: 0, q: '' } };
+// edges start hidden when there are many (a real 1k-message chat drew an unreadable hairball); the selection's edges always show
+D.edgeKinds.forEach((k, j) => { U.kinds[j] = k === 'callback' && D.edges.filter(e => e[2] === j).length <= 150; });
+const view = { vx: 0, vy: 0, kx: 1, ky: 1 };
+const PL = 52, PT = 8, PR = 10, PB = 22;
+let CW = 800, CH = 500, PW = 700, PH = 470, dpr = 1;
+const cx = new Float32Array(N), cy = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), sx = new Float32Array(N), sy = new Float32Array(N);
+let anim = null, vanim = null, dirty = false, tipOn = false;
+let mask = new Uint8Array(N), vis = new Int32Array(0), nVis = 0, ci = new Uint16Array(N), pal = [], bStart = new Int32Array(1), bItems = new Int32Array(0);
+let heat = new Float32Array(168), heatMax = 1;
+let grid = null, statsDirty = true;
+const GX = 96;
+
+// ---------------------------------------------------------------- small helpers
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v;
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else if (k in e) e[k] = v; else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const p2 = n => String(n).padStart(2, '0');
+function fmt(t, sec) { const d = new Date(t * 1000); return WD[(d.getDay() + 6) % 7] + ' ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+const who = i => (M.s[i] === 0 ? 'Ich' : CONTACT);
+function download(name, text, type) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: type || 'application/octet-stream' })), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+function marked(text, ranges) { // text with <mark> built from DOM nodes only
+  const out = document.createDocumentFragment(); if (!ranges || !ranges.length) { out.append(text); return out; }
+  const rs = ranges.map(r => [r[0], r[1]]).sort((a, b) => a[0] - b[0]); let pos = 0;
+  for (const [s, e] of rs) { if (s < pos) continue; if (s > pos) out.append(text.slice(pos, s)); out.append(h('mark', null, text.slice(s, e))); pos = e; }
+  if (pos < text.length) out.append(text.slice(pos)); return out;
+}
+
+// ---------------------------------------------------------------- skeleton
+const app = $('#app');
+const put = (p, ...k) => { for (const c of k.flat(9)) if (c != null && c !== false) p.append(c.nodeType ? c : document.createTextNode(String(c))); };
+const canvasEl = (id, extra) => h('canvas', Object.assign({ id }, extra));
+app.append(h('div', { id: 'top' }), h('div', { id: 'main' }, h('div', { id: 'left' }),
+  h('div', { id: 'center' }, h('div', { id: 'stage' }, canvasEl('cv', { tabindex: '0', 'aria-label': 'Chat-Karte' }), h('div', { id: 'tip' })), canvasEl('strip', { 'aria-label': 'Stimmungsverlauf' })), h('div', { id: 'right' })));
+const cv = $('#cv'), ctx = cv.getContext('2d'), strip = $('#strip'), sctx = strip.getContext('2d'), tip = $('#tip');
+const top = $('#top'), left = $('#left'), right = $('#right'), stage = $('#stage');
+
+// ---------------------------------------------------------------- layouts
+const dateX = i => (ts[i] - tmin) / (tmax - tmin);
+function targets() {
+  const lanes = liveTopics(), K = lanes.length + 1, laneOf = new Map(lanes.map((k, j) => [k, j]));
+  const lw = Math.log1p(maxLen);
+  for (let i = 0; i < N; i++) {
+    let x, y;
+    switch (U.mode) {
+      case 'week': x = (wd[i] + 0.08 + 0.84 * rnd[i]) / 7; y = tod[i]; break;
+      case 'mood': x = dateX(i); y = M.ms[i] == null ? 0.5 : 0.5 - 0.46 * Math.max(-1, Math.min(1, M.ms[i])); break;
+      case 'topic': x = dateX(i); y = ((effT[i] < 0 ? K - 1 : laneOf.get(effT[i])) + 0.08 + 0.84 * rnd[i]) / K; break;
+      case 'sender': x = dateX(i); y = M.s[i] === 0 ? 0.04 + 0.42 * rnd[i] : 0.54 + 0.42 * rnd[i]; break;
+      case 'length': x = dateX(i); y = 0.97 - 0.94 * Math.log1p(M.len[i]) / lw; break;
+      default: x = dateX(i); y = 0.02 + 0.96 * tod[i];
+    }
+    tx[i] = x; ty[i] = y;
+  }
+}
+function setMode(m, instant) {
+  const prev = U.mode; gTip(-1); U.mode = m; $('#main').classList.toggle('g', m === 'graph');
+  if (m === 'graph') { build_ui_top(); resize(); gBuild(); gPanel(); wake(0.3); renderRight(); return; }
+  if (prev === 'graph' && G.n) gToLayout();
+  sx.set(cx); sy.set(cy); targets();
+  if (instant || reduceMotion) { cx.set(tx); cy.set(ty); anim = null; buildGrid(); } else anim = { t0: performance.now(), dur: 650 };
+  resetView(); build_ui_top(); draw();
+}
+function resetView(animate) {
+  const to = { vx: 0, vy: 0, kx: PW, ky: PH };
+  if (animate && !reduceMotion) vanim = { from: { ...view }, to, t0: performance.now(), dur: 400 }; else Object.assign(view, to);
+  requestDraw();
+}
+
+// ---------------------------------------------------------------- filter / visibility
+function computeMask() {
+  const f = U.f, q = f.q.trim().toLowerCase();
+  const t0 = f.from ? new Date(f.from + 'T00:00:00').getTime() / 1000 : -Infinity, t1 = f.to ? new Date(f.to + 'T00:00:00').getTime() / 1000 + 86400 : Infinity;
+  const ft = f.topic === '' ? -2 : +f.topic;
+  let n = 0;
+  heat.fill(0);
+  for (let i = 0; i < N; i++) {
+    let ok = ts[i] >= t0 && ts[i] < t1;
+    if (ok && f.sender !== '' && M.s[i] !== +f.sender) ok = false;
+    if (ok && (f.mmin > -1 || f.mmax < 1)) { const s = M.ms[i]; if (s == null || s < f.mmin - 1e-9 || s > f.mmax + 1e-9) ok = false; }
+    if (ok && ft !== -2 && effT[i] !== ft) ok = false;
+    if (ok && effT[i] >= 0 && tState(D.topics[effT[i]].id).hidden) ok = false;
+    if (ok && tIdx[i] >= 0 && tState(D.topics[tIdx[i]].id).hidden) ok = false;
+    if (ok && f.flag && !M.flags[i].includes(f.flag)) ok = false;
+    if (ok && f.minLen && M.len[i] < f.minLen) ok = false;
+    if (ok && q && !(M.text[i].toLowerCase().includes(q) || (S.notes[M.id[i]] || '').toLowerCase().includes(q))) ok = false;
+    mask[i] = ok ? 1 : 0;
+    if (ok) { n++; heat[wd[i] * 24 + Math.min(23, Math.floor(tod[i] * 24))]++; }
+  }
+  heatMax = Math.max(1, ...heat);
+  vis = new Int32Array(n); let k = 0; for (let i = 0; i < N; i++) if (mask[i]) vis[k++] = i;
+  nVis = n;
+}
+function colorize() {
+  pal = [];
+  if (U.colorBy === 'mood') {
+    pal = MOOD_COL.slice();
+    for (let i = 0; i < N; i++) { const s = M.ms[i]; ci[i] = s == null ? 0 : s < -0.5 ? 1 : s < -0.15 ? 2 : s <= 0.15 ? 3 : s <= 0.5 ? 4 : 5; }
+  } else if (U.colorBy === 'sender') {
+    pal = ['#7cc4ff', '#c79bff']; for (let i = 0; i < N; i++) ci[i] = M.s[i];
+  } else {
+    D.topics.forEach((t, k) => pal.push(topicColor(t, k))); pal.push('#8d94a5');
+    for (let i = 0; i < N; i++) ci[i] = effT[i] < 0 ? D.topics.length : effT[i];
+  }
+  // counting sort of visible points per colour bucket
+  const B = pal.length, cnt = new Int32Array(B + 1);
+  for (let j = 0; j < nVis; j++) cnt[ci[vis[j]] + 1]++;
+  for (let b = 0; b < B; b++) cnt[b + 1] += cnt[b];
+  bStart = cnt.slice(); const pos = cnt.slice(); bItems = new Int32Array(nVis);
+  for (let j = 0; j < nVis; j++) { const i = vis[j]; bItems[pos[ci[i]]++] = i; }
+}
+function buildGrid() { // spatial index over current positions of visible points
+  const cells = GX * GX, st = new Int32Array(cells + 1), cell = new Int32Array(nVis);
+  for (let j = 0; j < nVis; j++) { const i = vis[j]; const gx = Math.min(GX - 1, Math.max(0, (cx[i] * GX) | 0)), gy = Math.min(GX - 1, Math.max(0, (cy[i] * GX) | 0)); const c = gy * GX + gx; cell[j] = c; st[c + 1]++; }
+  for (let c = 0; c < cells; c++) st[c + 1] += st[c];
+  const pos = st.slice(), items = new Int32Array(nVis);
+  for (let j = 0; j < nVis; j++) items[pos[cell[j]]++] = vis[j];
+  grid = { st, items };
+}
+function hit(px, py) {
+  if (!grid || anim) return -1;
+  const wx = view.vx + (px - PL) / view.kx, wy = view.vy + (py - PT) / view.ky, rx = 9 / view.kx, ry = 9 / view.ky;
+  const g0 = Math.max(0, ((wx - rx) * GX) | 0), g1 = Math.min(GX - 1, ((wx + rx) * GX) | 0), h0 = Math.max(0, ((wy - ry) * GX) | 0), h1 = Math.min(GX - 1, ((wy + ry) * GX) | 0);
+  let best = -1, bd = 81;
+  for (let gy = h0; gy <= h1; gy++) for (let gx = g0; gx <= g1; gx++) {
+    const c = gy * GX + gx;
+    for (let k = grid.st[c]; k < grid.st[c + 1]; k++) { const i = grid.items[k]; const dx = (cx[i] - wx) * view.kx, dy = (cy[i] - wy) * view.ky, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+  }
+  return best;
+}
+function rebuild() { computeMask(); colorize(); buildGrid(); statsDirty = true; updateCounts(); requestDraw(); if (U.tab === 'stats') renderRight(); }
+const rebuildSoon = debounce(rebuild, 140);
+
+// ---------------------------------------------------------------- drawing
+function requestDraw() { gGen++; camDraw(); }
+function camDraw() { if (!dirty) { dirty = true; requestAnimationFrame(frame); } }   // camera or hover only: the graph snapshot stays valid
+function frame(now) {
+  dirty = false;
+  if (document.hidden) return;
+  let again = false;
+  if (U.mode === 'graph') {
+    // at most ~60-72 graph frames per second: on 120-165 Hz monitors every frame was drawn twice as often for no visible gain
+    if (G.lastDraw && now > G.lastDraw && now - G.lastDraw < 13) { dirty = true; requestAnimationFrame(frame); return; }
+    G.lastDraw = now; if (gStep(now)) { dirty = true; requestAnimationFrame(frame); } return;
+  }
+  if (anim) {
+    const t = Math.min(1, (now - anim.t0) / anim.dur), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    for (let i = 0; i < N; i++) { cx[i] = sx[i] + (tx[i] - sx[i]) * e; cy[i] = sy[i] + (ty[i] - sy[i]) * e; }
+    if (t >= 1) { anim = null; buildGrid(); } else again = true;
+  }
+  if (vanim) {
+    const t = Math.min(1, (now - vanim.t0) / vanim.dur), e = 1 - Math.pow(1 - t, 3);
+    for (const k of ['vx', 'vy', 'kx', 'ky']) view[k] = vanim.from[k] + (vanim.to[k] - vanim.from[k]) * e;
+    if (t >= 1) vanim = null; else again = true;
+  }
+  draw(); drawStrip();
+  if (again) { dirty = true; requestAnimationFrame(frame); }
+}
+const X = wx => PL + (wx - view.vx) * view.kx, Y = wy => PT + (wy - view.vy) * view.ky;
+function niceDateTicks(a, b, maxN) { // [{t,label,major}] for a time span in seconds
+  const span = b - a, steps = [3600, 3 * 3600, 6 * 3600, 12 * 3600, 86400, 2 * 86400, 7 * 86400, 14 * 86400];
+  const out = [];
+  let st = steps.find(s => span / s <= maxN);
+  if (st) {
+    const d0 = new Date(a * 1000); d0.setMinutes(0, 0, 0);
+    if (st >= 86400) d0.setHours(0);
+    for (let t = d0.getTime() / 1000; t <= b; t += st) { if (t < a) continue; const d = new Date(t * 1000); out.push({ t, label: st < 86400 ? p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':00' : p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' }); }
+    return out;
+  }
+  const monthsPer = [1, 3, 6, 12, 24, 60].find(m => span / (m * 2629800) <= maxN) || 120;
+  const d = new Date(a * 1000); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(Math.floor(d.getMonth() / monthsPer) * monthsPer);
+  for (let k = 0; k < 400; k++) { const t = d.getTime() / 1000; if (t > b) break; if (t >= a) out.push({ t, label: monthsPer >= 12 ? String(d.getFullYear()) : p2(d.getMonth() + 1) + '/' + d.getFullYear() }); d.setMonth(d.getMonth() + monthsPer); }
+  return out;
+}
+function drawAxes() {
+  ctx.save(); ctx.font = '11px system-ui,sans-serif'; ctx.fillStyle = '#98a0b3'; ctx.strokeStyle = '#242a35'; ctx.lineWidth = 1;
+  const dateAxis = U.mode !== 'week';
+  ctx.beginPath(); ctx.rect(PL, PT, PW, PH); ctx.clip();
+  if (U.mode === 'week') {
+    for (let d = 0; d < 7; d++) for (let hh = 0; hh < 24; hh++) {
+      const v = heat[d * 24 + hh]; if (!v) continue;
+      ctx.fillStyle = 'rgba(124,196,255,' + (0.06 + 0.5 * v / heatMax).toFixed(3) + ')';
+      ctx.fillRect(X(d / 7) + 1, Y(hh / 24), view.kx / 7 - 2, view.ky / 24 + 0.5);
+    }
+  }
+  if (dateAxis) D.epochs.forEach((ep, e) => { const a = X((ep.start - tmin) / (tmax - tmin)), b = X((ep.end - tmin) / (tmax - tmin)); if (b < PL || a > PL + PW) return;
+    ctx.fillStyle = e % 2 ? 'rgba(120,120,180,.07)' : 'rgba(120,180,120,.07)'; ctx.fillRect(a, PT, b - a, PH); ctx.fillStyle = 'rgba(152,160,179,.8)'; ctx.fillText('E' + (e + 1) + (ep.label ? ' ' + ep.label : ''), Math.max(a, PL) + 3, PT + 12); });
+  ctx.restore(); ctx.save(); ctx.font = '11px system-ui,sans-serif'; ctx.fillStyle = '#98a0b3'; ctx.strokeStyle = '#242a35';
+  // y labels
+  const hourY = () => { const step = [1, 2, 3, 6, 12].find(s => view.ky / 24 * s >= 26) || 12; for (let hh = 0; hh <= 24; hh += step) { const y = Y(hh / 24 * (U.mode === 'time' ? 0.96 : 1) + (U.mode === 'time' ? 0.02 : 0)); if (y < PT - 1 || y > PT + PH + 1) continue; line(PL, y, PL + PW, y); ctx.textAlign = 'right'; ctx.fillText(p2(hh) + ':00', PL - 6, y + 4); } };
+  function line(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+  if (U.mode === 'time' || U.mode === 'week') hourY();
+  else if (U.mode === 'mood') [[1, '+1 positiv'], [0, '0'], [-1, '−1 negativ']].forEach(([v, l]) => { const y = Y(0.5 - 0.46 * v); line(PL, y, PL + PW, y); ctx.textAlign = 'right'; ctx.fillText(l, PL - 6, y + 4); });
+  else if (U.mode === 'sender') [[0.25, 'Ich'], [0.75, CONTACT]].forEach(([v, l]) => { ctx.textAlign = 'right'; ctx.fillText(clip(l, 8), PL - 6, Y(v) + 4); line(PL, Y(v < .5 ? .5 : 1) , PL + PW, Y(v < .5 ? .5 : 1)); });
+  else if (U.mode === 'topic') { const lanes = liveTopics(), K = lanes.length + 1; for (let j = 0; j < K; j++) { const y = Y((j + 0.5) / K); line(PL, Y(j / K), PL + PW, Y(j / K), 0); ctx.textAlign = 'right'; ctx.fillText(clip(j < lanes.length ? topicLabel(D.topics[lanes[j]]) : 'ohne Thema', 9), PL - 6, y + 4); } }
+  else if (U.mode === 'length') [[0.97, 'kurz'], [0.03, 'lang']].forEach(([v, l]) => { ctx.textAlign = 'right'; ctx.fillText(l, PL - 6, Y(v) + 4); });
+  // x labels
+  ctx.textAlign = 'center';
+  if (dateAxis) {
+    const a = tmin + view.vx * (tmax - tmin), b = tmin + (view.vx + PW / view.kx) * (tmax - tmin);
+    for (const t of niceDateTicks(a, b, Math.max(2, PW / 80))) { const x = X((t.t - tmin) / (tmax - tmin)); line(x, PT, x, PT + PH); ctx.fillText(t.label, x, PT + PH + 15); }
+  } else for (let d = 0; d < 7; d++) { line(X(d / 7), PT, X(d / 7), PT + PH); ctx.fillText(WD[d], X((d + 0.5) / 7), PT + PH + 15); }
+  ctx.restore();
+}
+function curve(i, j, c) {
+  const x0 = X(cx[i]), y0 = Y(cy[i]), x1 = X(cx[j]), y1 = Y(cy[j]);
+  if ((x0 < PL && x1 < PL) || (x0 > PL + PW && x1 > PL + PW) || (y0 < PT && y1 < PT) || (y0 > PT + PH && y1 > PT + PH)) return false;
+  const mx = (x0 + x1) / 2 - (y1 - y0) * 0.18, my = (y0 + y1) / 2 + (x1 - x0) * 0.18;
+  c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); return true;
+}
+function draw() {
+  if (U.mode === 'graph') return gDraw();
+  const c = ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, CW, CH);
+  drawAxes();
+  c.save(); c.beginPath(); c.rect(PL, PT, PW, PH); c.clip();
+  // edges
+  const E = D.edges; let drawn = 0;
+  for (let k = 0; k < NK; k++) {
+    if (!U.kinds[k]) continue;
+    c.strokeStyle = KIND_COLOR[k]; c.globalAlpha = Math.max(0.05, Math.min(0.32, 60 / Math.max(1, D.edges.filter(ed => ed[2] === k).length))); c.lineWidth = 1; c.beginPath();
+    for (let e = 0; e < E.length && drawn < 4000; e++) { const ed = E[e]; if (ed[2] !== k || !mask[ed[0]] || !mask[ed[1]]) continue; if (curve(ed[0], ed[1], c)) drawn++; }
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+  // points
+  const zoom = Math.sqrt(view.kx / PW * view.ky / PH), r = Math.min(7, 1.2 + 0.9 * Math.log2(1 + zoom)), L = PL - 8, R = PL + PW + 8, T = PT - 8, Bm = PT + PH + 8;
+  c.globalAlpha = 0.72;
+  for (let b = 0; b < pal.length; b++) {
+    const s = bStart[b], e = bStart[b + 1]; if (s === e) continue;
+    c.fillStyle = pal[b];
+    if (r < 3) { const w = 2 * r; for (let k = s; k < e; k++) { const i = bItems[k], x = X(cx[i]), y = Y(cy[i]); if (x < L || x > R || y < T || y > Bm) continue; c.fillRect(x - r, y - r, w, w); } }
+    else { c.beginPath(); for (let k = s; k < e; k++) { const i = bItems[k], x = X(cx[i]), y = Y(cy[i]); if (x < L || x > R || y < T || y > Bm) continue; c.moveTo(x + r, y); c.arc(x, y, r, 0, 6.2832); } c.fill(); }
+  }
+  c.globalAlpha = 1;
+  // edges of the selection, always shown
+  if (U.sel >= 0) {
+    c.lineWidth = 2; for (const ed of D.edges) { if (ed[0] !== U.sel && ed[1] !== U.sel) continue; if (!mask[ed[0]] || !mask[ed[1]]) continue; c.strokeStyle = KIND_COLOR[ed[2]]; c.beginPath(); if (curve(ed[0], ed[1], c)) c.stroke(); }
+  }
+  // note / tag markers and highlights
+  c.fillStyle = '#fff';
+  for (const m in S.notes) if (S.notes[m]) mark(idIdx.get(m), 'n');
+  for (const m in S.tags) if (S.tags[m] && S.tags[m].length) mark(idIdx.get(m), 'n');
+  function mark(i) { if (i == null || !mask[i]) return; const x = X(cx[i]), y = Y(cy[i]); c.fillRect(x + r - 1, y - r - 2, 3, 3); }
+  c.strokeStyle = '#ffd166'; c.lineWidth = 1.5;
+  for (const p of S.pins) { const i = idIdx.get(String(p.n)); if (i == null || !mask[i]) continue; c.strokeStyle = '#ffb86b'; c.lineWidth = 2; c.beginPath(); c.arc(X(cx[i]), Y(cy[i]), r + 6, 0, 6.2832); c.stroke(); }
+  c.strokeStyle = '#ffd166'; c.lineWidth = 1.5;
+  for (const i of U.hl) { if (!mask[i]) continue; c.beginPath(); c.arc(X(cx[i]), Y(cy[i]), r + 4, 0, 6.2832); c.stroke(); }
+  for (const [i, col, w] of [[U.hover, '#fff', 1], [U.sel, '#7cc4ff', 2.5]]) { if (i < 0) continue; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(X(cx[i]), Y(cy[i]), r + 4, 0, 6.2832); c.stroke(); }
+  c.restore();
+}
+function drawStrip() { if (U.mode === 'graph') return; // mood + volume over the whole period; rectangle = current viewport
+  const W = strip.clientWidth, H = strip.clientHeight, c = sctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const nb = Math.max(20, Math.min(400, W >> 1)), cnt = new Float32Array(nb), sum = new Float32Array(nb), ns = new Float32Array(nb), neg = new Float32Array(nb);
+  for (let j = 0; j < nVis; j++) { const i = vis[j], b = Math.min(nb - 1, (dateX(i) * nb) | 0); cnt[b]++; if (M.ms[i] != null) { sum[b] += M.ms[i]; ns[b]++; } }
+  const mx = Math.max(1, ...cnt), bw = (W - PL - PR) / nb, base = H - 4, mh = H - 18;
+  c.fillStyle = '#98a0b3'; c.font = '10px system-ui,sans-serif'; c.textAlign = 'right'; c.fillText('Stimmung', PL - 6, 14); c.fillText('Menge', PL - 6, H - 8);
+  for (let b = 0; b < nb; b++) {
+    const x = PL + b * bw; c.fillStyle = '#2b3341'; const hh = cnt[b] / mx * (mh * 0.5); c.fillRect(x, base - hh, Math.max(1, bw - 0.5), hh);
+    if (ns[b]) { const m = sum[b] / ns[b]; c.fillStyle = MOOD_COL[m < -0.5 ? 1 : m < -0.15 ? 2 : m <= 0.15 ? 3 : m <= 0.5 ? 4 : 5]; const y = 6 + (1 - (m + 1) / 2) * (mh * 0.5); c.fillRect(x, y, Math.max(1, bw - 0.5), 3); }
+  }
+  c.strokeStyle = '#3a4252'; c.beginPath(); c.moveTo(PL, 6 + mh * 0.25 + 1.5); c.lineTo(W - PR, 6 + mh * 0.25 + 1.5); c.stroke();
+  if (U.mode !== 'week') {
+    const x0 = PL + Math.max(0, view.vx) * (W - PL - PR), x1 = PL + Math.min(1, view.vx + PW / view.kx) * (W - PL - PR);
+    c.fillStyle = 'rgba(124,196,255,.16)'; c.strokeStyle = '#7cc4ff'; c.fillRect(x0, 0, Math.max(2, x1 - x0), H); c.strokeRect(x0 + .5, .5, Math.max(2, x1 - x0) - 1, H - 1);
+  }
+  if (U.sel >= 0 && mask[U.sel]) { const x = PL + dateX(U.sel) * (W - PL - PR); c.fillStyle = '#ffd166'; c.fillRect(x - 1, 0, 2, H); }
+}
+
+// ---------------------------------------------------------------- navigation
+function focusMsg(i, noZoom) {
+  if (i == null || i < 0) return;
+  if (U.mode === 'graph') { U.sel = i; U.gkey = ''; U.tab = 'msg'; renderRight(); const n = G.keyIdx.get('m' + M.id[i]); if (n != null && !noZoom) gGoto(n); requestDraw(); return; }
+  if (!mask[i]) { U.f = { from: '', to: '', sender: '', mmin: -1, mmax: 1, topic: '', flag: '', minLen: 0, q: '' }; if (tIdx[i] >= 0) { const t = D.topics[tIdx[i]].id; if (tState(t).hidden) topicPatch(t, { hidden: false }); } rebuild(); buildLeft(); }
+  U.sel = i;
+  if (!noZoom) {
+    const z = Math.max(view.kx / PW, 6), zy = Math.max(view.ky / PH, U.mode === 'time' || U.mode === 'week' ? 3 : 1);
+    const to = { kx: PW * z, ky: PH * zy }; to.vx = tx[i] - PW / 2 / to.kx; to.vy = ty[i] - PH / 2 / to.ky;
+    if (reduceMotion) Object.assign(view, to); else vanim = { from: { ...view }, to, t0: performance.now(), dur: 500 };
+  }
+  U.tab = 'msg'; renderRight(); requestDraw();
+}
+function step(d) { // select previous/next visible message in time
+  if (U.mode === 'graph') { for (let r = (U.sel >= 0 ? rk[U.sel] : -1) + d; r >= 0 && r < N; r += d) if (G.keyIdx.has('m' + M.id[ord[r]])) { focusMsg(ord[r]); break; } return; }
+  if (!nVis) return; let r = U.sel >= 0 ? rk[U.sel] : -1, k = 0;
+  for (r += d; r >= 0 && r < N; r += d) { if (mask[ord[r]]) { focusMsg(ord[r], true); const i = ord[r]; const x = X(cx[i]), y = Y(cy[i]); if (x < PL + 20 || x > PL + PW - 20 || y < PT || y > PT + PH) { view.vx += (cx[i] - (view.vx + PW / 2 / view.kx)); view.vy += (cy[i] - (view.vy + PH / 2 / view.ky)); } break; } if (++k > N) break; }
+}
+
+// ---------------------------------------------------------------- canvas events
+let drag = null;
+cv.addEventListener('mousedown', e => { if (U.mode === 'graph') return gDown(e); drag = { x: e.offsetX, y: e.offsetY, vx: view.vx, vy: view.vy, moved: false }; cv.classList.add('drag'); });
+window.addEventListener('mouseup', e => {
+  if (U.mode === 'graph') return gUp(e);
+  if (!drag) return; cv.classList.remove('drag');
+  if (!drag.moved) { const i = hit(drag.x, drag.y); if (i >= 0) focusMsg(i, true); else if (U.sel >= 0) { U.sel = -1; renderRight(); requestDraw(); } }
+  drag = null;
+});
+cv.addEventListener('mousemove', e => {
+  if (U.mode === 'graph') return gMove(e);
+  if (drag) {
+    const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (drag.moved) { vanim = null; view.vx = drag.vx - dx / view.kx; view.vy = drag.vy - dy / view.ky; hideTip(); requestDraw(); } return;
+  }
+  const i = hit(e.offsetX, e.offsetY);
+  if (i !== U.hover) { U.hover = i; requestDraw(); }
+  if (i < 0) return hideTip();
+  tip.textContent = who(i) + ' · ' + fmt(ts[i]) + '\n' + clip(M.text[i], 160); tip.style.display = 'block'; tipOn = true;
+  tip.style.left = Math.min(e.offsetX + 14, CW - 330) + 'px'; tip.style.top = Math.min(e.offsetY + 14, CH - 70) + 'px';
+});
+function hideTip() { if (tipOn) { tip.style.display = 'none'; tipOn = false; } if (U.hover >= 0) { U.hover = -1; requestDraw(); } }
+cv.addEventListener('mouseleave', () => { if (U.mode === 'graph') { if (!gdrag) gHover(-1); return; } hideTip(); });
+cv.addEventListener('wheel', e => {
+  e.preventDefault(); if (U.mode === 'graph') return gWheel(e); vanim = null;
+  const f = Math.pow(1.0016, -e.deltaY), wx = view.vx + (e.offsetX - PL) / view.kx, wy = view.vy + (e.offsetY - PT) / view.ky;
+  const lim = (v, base) => Math.max(base * 0.95, Math.min(base * 4000, v));
+  if (!e.altKey) { view.kx = lim(view.kx * f, PW); view.vx = wx - (e.offsetX - PL) / view.kx; }
+  if (!e.shiftKey) { view.ky = lim(view.ky * f, PH); view.vy = wy - (e.offsetY - PT) / view.ky; }
+  requestDraw();
+}, { passive: false });
+cv.addEventListener('dblclick', e => { if (U.mode === 'graph') return gDbl(e); resetView(true); });
+cv.addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') { U.sel = -1; renderRight(); requestDraw(); } else return; e.preventDefault(); });
+strip.addEventListener('mousedown', e => { if (U.mode === 'graph') return gStripDown(e); const mv = ev => { if (U.mode === 'week') return; const x = (ev.clientX - strip.getBoundingClientRect().left - PL) / (strip.clientWidth - PL - PR); view.vx = x - PW / view.kx / 2; vanim = null; requestDraw(); }; mv(e); const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); }; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up); });
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  CW = stage.clientWidth; CH = stage.clientHeight; PW = Math.max(100, CW - PL - PR); PH = Math.max(80, CH - PT - PB);
+  cv.width = CW * dpr; cv.height = CH * dpr; strip.width = strip.clientWidth * dpr; strip.height = strip.clientHeight * dpr;
+  requestDraw();
+}
+new ResizeObserver(() => { const old = [PW, PH], ow = CW, oh = CH; resize(); gResized(ow, oh); if (view.kx === 1 || (Math.abs(view.kx - old[0]) < 1e-6 && Math.abs(view.ky - old[1]) < 1e-6)) { view.kx = PW; view.ky = PH; } }).observe(stage);
+
+// ---------------------------------------------------------------- top bar
+function build_ui_top() {
+  top.textContent = '';
+  const modes = [['graph', 'Graph'], ['time', 'Zeit'], ['week', 'Wochentag × Stunde'], ['mood', 'Stimmung'], ['topic', 'Themen'], ['sender', 'Sender'], ['length', 'Länge']];
+  const file = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: ev => importState(ev.target.files[0]) });
+  put(top, h('h1', null, 'Chat-Explorer · ' + CONTACT),
+    h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Anordnung'), modes.map(([k, l]) => h('button', { class: U.mode === k ? 'on' : '', onclick: () => setMode(k) }, l))),
+    U.mode === 'graph' ? gColorSel() : h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Farbe'), h('select', { onchange: ev => { U.colorBy = ev.target.value; colorize(); requestDraw(); } },
+      [['topic', 'Thema'], ['mood', 'Stimmung'], ['sender', 'Sender']].map(([k, l]) => h('option', { value: k, selected: U.colorBy === k }, l)))),
+    h('div', { class: 'grp' }, h('button', { onclick: () => (U.mode === 'graph' ? gFit(true) : resetView(true)), title: 'Doppelklick auf die Karte geht auch' }, 'Ansicht zurücksetzen')),
+    h('div', { class: 'grp' }, h('button', { onclick: exportState }, 'Zustand exportieren'), h('button', { onclick: () => file.click() }, 'Importieren'), file, h('button', { onclick: saveHtml }, 'Als HTML speichern')),
+    h('span', { id: 'warn' }, 'Enthält private Chat-Texte. Nicht weitergeben.'));
+}
+function exportState() { persist(); download('explorer-zustand.json', stateJson(), 'application/json'); }
+function importState(f) {
+  if (!f) return; const r = new FileReader();
+  r.onload = () => { try { const o = JSON.parse(r.result); if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('kein Objekt'); S = Object.assign(emptyState(), o); delete S.reportId; GS = S.graph = normGraph(S.graph); persist(); recomputeTopics(); setMode(U.mode, true); rebuild(); buildLeft(); renderRight(); } catch (err) { alert('Import fehlgeschlagen: ' + err.message); } };
+  r.readAsText(f);
+}
+function saveHtml() {
+  persist(); const root = document.documentElement.cloneNode(true);
+  root.querySelector('#app').textContent = ''; root.querySelector('#state').textContent = stateJson().replace(/</g, '\\u003c');
+  download('chat-explorer.html', '<!doctype html>\n' + root.outerHTML, 'text/html');
+}
+
+// ---------------------------------------------------------------- left panel (filters, topics, edges)
+let countEl;
+function updateCounts() { if (countEl) countEl.textContent = nVis.toLocaleString('de-DE') + ' von ' + N.toLocaleString('de-DE') + ' Nachrichten sichtbar'; }
+function buildLeft() {
+  left.textContent = ''; const f = U.f;
+  const on = (k, num) => ev => { f[k] = num ? +ev.target.value : ev.target.value; rebuildSoon(); };
+  countEl = h('div', { class: 'hint' }); updateCounts();
+  put(left, h('h3', null, 'Filter'), countEl,
+    h('div', { class: 'row' }, h('label', null, 'Von ', h('input', { type: 'date', value: f.from, onchange: on('from') }))),
+    h('div', { class: 'row' }, h('label', null, 'Bis ', h('input', { type: 'date', value: f.to, onchange: on('to') }))),
+    h('div', { class: 'row' }, h('select', { onchange: on('sender') }, h('option', { value: '' }, 'Alle Absender'), h('option', { value: '0', selected: f.sender === '0' }, 'Ich'), h('option', { value: '1', selected: f.sender === '1' }, CONTACT))),
+    h('div', { class: 'row' }, h('label', null, 'Stimmung von ', h('input', { type: 'number', min: -1, max: 1, step: 0.1, value: f.mmin, style: 'width:56px', onchange: on('mmin', 1) })), h('label', null, ' bis ', h('input', { type: 'number', min: -1, max: 1, step: 0.1, value: f.mmax, style: 'width:56px', onchange: on('mmax', 1) }))),
+    h('div', { class: 'row' }, h('select', { onchange: on('topic') }, h('option', { value: '' }, 'Alle Themen'), liveTopics().map(k => h('option', { value: k, selected: f.topic === String(k) }, topicLabel(D.topics[k]))))),
+    allFlags.length ? h('div', { class: 'row' }, h('select', { onchange: on('flag') }, h('option', { value: '' }, 'Alle Arten'), allFlags.map(x => h('option', { value: x, selected: f.flag === x }, x)))) : null,
+    h('div', { class: 'row' }, h('label', null, 'Mindestlänge ', h('input', { type: 'number', min: 0, value: f.minLen, style: 'width:64px', onchange: on('minLen', 1) }))),
+    h('div', { class: 'row' }, h('input', { type: 'search', placeholder: 'Textsuche (auch Notizen)', value: f.q, oninput: on('q') })),
+    h('div', { class: 'row' }, h('button', { onclick: () => { U.f = { from: '', to: '', sender: '', mmin: -1, mmax: 1, topic: '', flag: '', minLen: 0, q: '' }; buildLeft(); rebuild(); } }, 'Filter zurücksetzen')),
+    h('h3', null, 'Kanten'),
+    D.edgeKinds.map((k, j) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: U.kinds[j], onchange: ev => { U.kinds[j] = ev.target.checked; requestDraw(); } }),
+      h('span', { style: 'color:' + KIND_COLOR[j] }, '●'), KIND_LABEL[k] || k, h('span', { class: 'dim small' }, ' (' + D.edges.filter(e => e[2] === j).length + ')'))),
+    h('div', { class: 'hint' }, 'Kanten der gewählten Nachricht werden immer gezeigt.'),
+    h('h3', null, 'Themen'), topicList(),
+    h('div', { class: 'hint' }, 'Bedienung: Mausrad zoomt (Umschalt = nur Zeit, Alt = nur Höhe), Ziehen verschiebt, Doppelklick setzt zurück, Pfeiltasten springen zur nächsten Nachricht.'));
+}
+function topicList() {
+  const cnt = new Int32Array(D.topics.length); for (let i = 0; i < N; i++) if (effT[i] >= 0) cnt[effT[i]]++;
+  const box = h('div');
+  D.topics.forEach((t, k) => {
+    const st = tState(t.id), merged = st.mergedInto, row = h('div', { class: 'topic' + (st.hidden ? ' hid' : '') });
+    const upd = patch => topicPatch(t.id, patch);
+    row.append(h('input', { type: 'color', value: topicColor(t, k).length === 7 ? topicColor(t, k) : '#888888', onchange: ev => { upd({ color: ev.target.value }); colorize(); if (U.mode === 'graph') gRecolor(); requestDraw(); } }),
+      h('input', { type: 'text', value: topicLabel(t), title: 'Thema umbenennen', onchange: ev => { upd({ label: ev.target.value || t.label }); buildLeft(); requestDraw(); } }),
+      merged ? h('button', { title: 'Zusammenführung aufheben', onclick: () => { upd({ mergedInto: null }); afterTopicEdit(); } }, '↩') : h('span', { class: 'n' }, String(cnt[k])),
+      h('button', { title: st.hidden ? 'Einblenden' : 'Ausblenden', class: st.hidden ? 'on' : '', onclick: () => { upd({ hidden: !st.hidden }); afterTopicEdit(); } }, st.hidden ? '○' : '●'));
+    if (!merged) row.append(h('select', { title: 'Mit anderem Thema zusammenführen', style: 'width:26px', onchange: ev => { if (ev.target.value) { upd({ mergedInto: ev.target.value }); afterTopicEdit(); } } },
+      h('option', { value: '' }, '⇢'), liveTopics().filter(j => j !== k).map(j => h('option', { value: D.topics[j].id }, 'in ' + topicLabel(D.topics[j])))));
+    box.append(row);
+  });
+  return box;
+}
+function afterTopicEdit() { recomputeTopics(); if (U.mode === 'graph') { gBuild(); gPanel(); wake(0.5); } if (U.f.topic !== '' && resolveTopic(+U.f.topic) !== +U.f.topic) U.f.topic = ''; setMode(U.mode, true); rebuild(); buildLeft(); renderRight(); }
+
+// ---------------------------------------------------------------- right panel
+const tabs = [['msg', 'Nachricht'], ['find', 'Befunde'], ['ins', 'Erkenntnisse'], ['stats', 'Statistik']];
+function renderRight() {
+  right.textContent = '';
+  put(right, h('div', { class: 'tab' }, tabs.map(([k, l]) => h('button', { class: U.tab === k ? 'on' : '', onclick: () => { U.tab = k; renderRight(); } }, l))));
+  if (U.tab === 'msg') panelMsg(); else if (U.tab === 'find') panelFind(); else if (U.tab === 'ins') panelIns(); else panelStats();
+}
+function msgLine(i, sel) {
+  const r = evByMsg.get(i);
+  const el = h('div', { class: 'msg ' + (M.s[i] ? 'contact' : 'me') + (sel ? ' sel' : ''), onclick: () => focusMsg(i) },
+    h('span', { class: 'meta' }, who(i) + ' · ' + fmt(ts[i]) + (sel && M.ms[i] != null ? ' · Stimmung ' + (M.ml[i] !== undefined && D.moodLabels[M.ml[i]] ? D.moodLabels[M.ml[i]] + ' ' : '') + M.ms[i].toFixed(2) : '')),
+    marked(M.text[i], r && sel ? r.map(x => [x[0], x[1]]) : r ? r.map(x => [x[0], x[1]]) : null));
+  return el;
+}
+function panelMsg() {
+  if (U.mode === 'graph' && U.gkey) return panelNode();
+  const i = U.sel; if (i < 0) { put(right, h('p', { class: 'dim' }, 'Klicke auf einen Punkt (Knoten) in der Karte, um die Nachricht mit ihrem Umfeld zu sehen. Pfeiltasten springen zur vorherigen bzw. nächsten Nachricht.')); return; }
+  const r = rk[i], n = U.ctx, t = effT[i] >= 0 ? D.topics[effT[i]] : null;
+  put(right, h('div', { class: 'row' }, h('span', { class: 'chip' }, who(i)), h('span', { class: 'chip' }, fmt(ts[i])), t ? h('span', { class: 'chip', style: 'color:' + topicColor(t, effT[i]) }, topicLabel(t)) : null,
+    M.ms[i] != null ? h('span', { class: 'chip' }, (D.moodLabels[M.ml[i]] || 'Stimmung') + ' ' + M.ms[i].toFixed(2)) : null, M.flags[i].map(x => h('span', { class: 'chip' }, x))),
+    h('div', { class: 'row' }, h('label', null, 'Umfeld ± ', h('input', { type: 'number', min: 0, max: 50, value: n, style: 'width:56px', onchange: ev => { U.ctx = Math.max(0, Math.min(50, +ev.target.value || 0)); renderRight(); } }))));
+  const win = h('div'); for (let k = Math.max(0, r - n); k <= Math.min(N - 1, r + n); k++) win.append(msgLine(ord[k], ord[k] === i)); put(right, win);
+  const id = M.id[i], tags = S.tags[id] || [];
+  put(right, h('h3', null, 'Notiz'), h('textarea', { value: S.notes[id] || '', placeholder: 'Eigene Notiz zu dieser Nachricht', oninput: ev => { if (ev.target.value) S.notes[id] = ev.target.value; else delete S.notes[id]; persist(); requestDraw(); } }),
+    h('div', { class: 'row' }, h('button', { class: S.pins.some(p => String(p.n) === id) ? 'on' : '', onclick: () => { if (S.pins.some(p => String(p.n) === id)) S.pins = S.pins.filter(p => String(p.n) !== id); else S.pins.push({ n: +id, text: M.text[i].slice(0, 100), ts: ts[i] }); persist(); renderRight(); requestDraw(); } }, S.pins.some(p => String(p.n) === id) ? 'Anheftung lösen' : 'Nachricht anheften')),
+    h('h3', null, 'Tags'), h('input', { type: 'text', value: tags.join(', '), placeholder: 'kommagetrennt', onchange: ev => { const a = ev.target.value.split(',').map(s => s.trim()).filter(Boolean); if (a.length) S.tags[id] = a; else delete S.tags[id]; persist(); requestDraw(); } }));
+  const refs = refByMsg.get(i) || [];
+  if (refs.length) put(right, h('h3', null, 'Zitiert von Befunden'), refs.map(rf => h('div', null, h('span', { class: 'chip' }, 'Befund'), h('a', { href: '#', style: 'color:var(--acc)', onclick: ev => { ev.preventDefault(); U.tab = 'find'; renderRight(); const el = document.getElementById(cardId(rf.id)); if (el) el.scrollIntoView({ block: 'center' }); } }, rf.label))));
+  const links = D.edges.filter(e => e[0] === i || e[1] === i);
+  if (links.length) { put(right, h('h3', null, 'Verbindungen nach Art (' + links.length + ')'));
+    for (const kd of [...new Set(links.map(e => e[2]))]) { const ls = links.filter(e => e[2] === kd); put(right, h('div', { class: 'small', style: 'color:' + KIND_COLOR[kd] + ';margin-top:6px' }, '● ' + (KIND_LABEL[D.edgeKinds[kd]] || D.edgeKinds[kd]) + ' (' + ls.length + ')'),
+      ls.slice(0, 8).map(e => { const o = e[0] === i ? e[1] : e[0]; return h('div', { class: 'msg', style: 'border-left-color:' + KIND_COLOR[e[2]], onclick: () => focusMsg(o) }, h('span', { class: 'meta' }, (KIND_LABEL[D.edgeKinds[e[2]]] || D.edgeKinds[e[2]]) + (e[0] === i ? ' → ' : ' ← ') + fmt(ts[o]) + (e[3] != null ? ' · ' + Math.abs(e[3]) + ' Tage ' + (o > i ? 'später' : 'früher') : '') + (e[5] === 'low' ? ' (schwach)' : '')), e[4] ? h('span', { class: 'meta' }, e[4]) : null, clip(M.text[o], 110)); })); } }
+}
+const cardId = id => 'card-' + id.replace(/[^\w-]/g, '_');
+function evItem(ev, fid, counter) {
+  const sp = span(ev); if (!sp) return null;
+  const i = sp.i, t = M.text[i], a = sp.s >= 0 ? Math.max(0, sp.s - 110) : 0, b = sp.s >= 0 ? Math.min(t.length, sp.e + 110) : Math.min(t.length, 240);
+  const key = i + '@' + (sp.s), dis = (fst(fid).disagree || {})[key];
+  const q = h('div', { class: 'msg', style: 'cursor:pointer', onclick: () => focusMsg(i) }, h('span', { class: 'meta' }, who(i) + ' · ' + fmt(ts[i])), (a > 0 ? '…' : ''), marked(t.slice(a, b), sp.s >= 0 ? [[sp.s - a, sp.e - a]] : null), (b < t.length ? '…' : ''));
+  return h('div', { class: 'ev' + (counter ? ' counter' : '') + (dis ? ' dis' : '') }, q,
+    h('div', { class: 'acts' }, h('button', { onclick: () => focusMsg(i) }, 'Zur Nachricht'), h('button', { class: dis ? 'on' : '', onclick: () => { const o = fst(fid); o.disagree = o.disagree || {}; if (o.disagree[key]) delete o.disagree[key]; else o.disagree[key] = true; persist(); renderRight(); } }, dis ? 'Widerspruch aufheben' : 'Widerspreche')));
+}
+function evList(list, fid, counter, title) {
+  const items = list.map(ev => evItem(ev, fid, counter)).filter(Boolean); if (!items.length) return null;
+  return h('div', null, h('div', { class: 'small dim' }, title + ' (' + items.length + ')'), items);
+}
+function hlButton(list, fid) {
+  const idx = list.map(ev => span(ev)).filter(Boolean).map(s => s.i), on = idx.length && idx.every(i => U.hl.has(i));
+  return h('button', { class: on ? 'on' : '', onclick: () => { if (on) idx.forEach(i => U.hl.delete(i)); else idx.forEach(i => U.hl.add(i)); renderRight(); requestDraw(); } }, on ? 'Markierung aus' : 'Auf Karte markieren');
+}
+let onlyPinned = false;
+function panelFind() {
+  const fs = D.findings.slice().sort((a, b) => isPinned('f:' + b.id) - isPinned('f:' + a.id));
+  put(right, h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: onlyPinned, onchange: ev => { onlyPinned = ev.target.checked; renderRight(); } }), 'nur angeheftete'),
+    h('div', { class: 'hint' }, 'Belege stammen aus dem Chat; gelb markiert ist die zitierte Stelle. Befunde sind Deutungen und können falsch sein.'));
+  if (!fs.length) put(right, h('p', { class: 'dim' }, 'Keine Befunde in diesen Daten.'));
+  for (const f of fs) {
+    const fid = 'f:' + f.id, st = fst(fid), pn = isPinned(fid); if (onlyPinned && !pn) continue;
+    put(right, h('div', { class: 'card ' + (f.cls === 'stated' ? '' : 'interp') + (pn ? ' pin' : ''), id: cardId(fid) },
+      h('div', { class: 'row' }, h('input', { type: 'text', value: st.title || f.title, style: 'font-weight:600', onchange: ev => { st.title = ev.target.value || f.title; persist(); } }),
+        h('button', { class: pn ? 'on' : '', title: 'Anheften', onclick: () => { togglePin(fid); renderRight(); } }, pn ? '★' : '☆')),
+      h('div', { class: 'row' }, h('span', { class: 'chip' }, f.cls === 'stated' ? 'Im Chat gesagt' : 'Deutung (unsicher)'), f.section ? h('span', { class: 'chip' }, f.section) : null),
+      h('div', { class: 'claim' }, f.claim || ''), f.alternative ? h('div', { class: 'small dim' }, 'Andere Lesart: ' + f.alternative) : null, f.confidence != null ? h('div', { class: 'row' }, h('span', { class: 'chip ' + f.confidence }, 'Sicherheit: ' + (CONF_DE[f.confidence] || f.confidence))) : null,
+      h('div', { class: 'row' }, hlButton((f.evidence || []).concat(counterOf(f)), fid)),
+      evList(f.evidence || [], fid, false, 'Belege'), evList(counterOf(f), fid, true, 'Gegenbelege'),
+      h('textarea', { value: st.notes || '', placeholder: 'Notizen zum Befund', oninput: ev => { st.notes = ev.target.value; persist(); } })));
+  }
+}
+// small helpers for optional fields
+const pick = (o, ks) => { for (const k of ks) if (o && o[k] != null && o[k] !== '') return o[k]; return null; };
+const asList = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => (x && typeof x === 'object' ? Object.assign({ label: k }, x) : { label: k, value: x })) : v != null ? [v] : []);
+function sparkline(v, label) { // a series: [{value|z|score|level}] or numbers
+  const pts = asList(v).map(it => (typeof it === 'number' ? it : (it && typeof it === 'object' ? pick(it, ['value', 'z', 'score', 'level']) : null))).map(x => (typeof x === 'string' ? ({ none: 0, low: 1, medium: 2, high: 3, unclear: null })[x] : x)).map(x => (typeof x === 'number' ? x : null));
+  const ok = pts.filter(x => x != null); if (ok.length < 2) return null;
+  const c = h('canvas', { class: 'statcv', style: 'height:56px' }), w = Math.max(200, right.clientWidth - 40);
+  c.width = w * dpr; c.height = 56 * dpr; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const lo = Math.min(...ok), hi = Math.max(...ok), sp = hi - lo || 1; x.strokeStyle = '#7cc4ff'; x.lineWidth = 1.5; x.beginPath(); let pen = false;
+  pts.forEach((p, j) => { if (p == null) { pen = false; return; } const px = 6 + j * (w - 12) / (pts.length - 1), py = 48 - (p - lo) / sp * 40; if (pen) x.lineTo(px, py); else x.moveTo(px, py); pen = true; }); x.stroke();
+  return h('div', null, h('div', { class: 'small dim' }, label), c);
+}
+
+// ---------------------------------------------------------------- stats (computed over the visible messages)
+function computeStats() {
+  const days = new Map(), span = tmax - tmin, bucket = span > 240 * 86400 ? 7 * 86400 : 86400, res = [[], []], init = [0, 0];
+  let prev = -1;
+  for (let r = 0; r < N; r++) {
+    const i = ord[r]; if (!(U.mode === 'graph' ? G.mv : mask)[i]) continue;
+    const b = Math.floor((ts[i] - tmin) / bucket); let d = days.get(b); if (!d) { d = [0, 0]; days.set(b, d); } d[M.s[i]]++;
+    if (prev < 0 || ts[i] - ts[prev] > 6 * 3600) init[M.s[i]]++;
+    else if (M.s[i] !== M.s[prev] && ts[i] - ts[prev] < 86400) res[M.s[i]].push((ts[i] - ts[prev]) / 60);
+    prev = i;
+  }
+  const q = (a, p) => { if (!a.length) return null; a.sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * p))]; };
+  return { days, bucket, init, res: res.map(a => ({ n: a.length, med: q(a, 0.5), p90: q(a, 0.9) })) };
+}
+function sizeCv(c, hgt) { const w = right.clientWidth - 20; c.width = w * dpr; c.height = hgt * dpr; c.style.height = hgt + 'px'; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.font = '11px system-ui,sans-serif'; return [x, w, hgt]; }
+function panelStats(ir) {
+  const st = computeStats(), c1 = h('canvas', { class: 'statcv' }), c2 = h('canvas', { class: 'statcv' }), c3 = h('canvas', { class: 'statcv' });
+  put(right, ir ? null : h('div', { class: 'hint' }, U.mode === 'graph' ? 'Statistiken gelten für die im Graph sichtbaren Nachrichten.' : 'Statistiken gelten für die aktuell gefilterten Nachrichten.'), ir ? null : h('h3', null, st.bucket > 86400 ? 'Nachrichten pro Woche' : 'Nachrichten pro Tag'), ir ? null : c1,
+    h('h3', null, 'Wer beginnt ein Gespräch (Pause > 6 h)'), c2, h('h3', null, 'Antwortzeit (Median / 90 %), Minuten'), c3);
+  let [x, w, hh] = sizeCv(c1, 150); const keys = [...st.days.keys()].sort((a, b) => a - b);
+  if (!ir && keys.length) {
+    const k0 = keys[0], k1 = keys[keys.length - 1], nb = k1 - k0 + 1, bw = (w - 30) / nb; let mx = 1; st.days.forEach(d => { mx = Math.max(mx, d[0] + d[1]); });
+    keys.forEach(k => { const d = st.days.get(k), xx = 26 + (k - k0) * bw, h0 = d[0] / mx * (hh - 20), h1 = d[1] / mx * (hh - 20); x.fillStyle = '#7cc4ff'; x.fillRect(xx, hh - 6 - h0, Math.max(1, bw - 0.4), h0); x.fillStyle = '#c79bff'; x.fillRect(xx, hh - 6 - h0 - h1, Math.max(1, bw - 0.4), h1); });
+    x.fillStyle = '#98a0b3'; x.fillText(String(mx), 2, 12); x.fillText(new Date((tmin + k0 * st.bucket) * 1000).toLocaleDateString('de-DE'), 26, hh - 24 > 0 ? 12 : 12);
+    x.textAlign = 'right'; x.fillText(new Date((tmin + k1 * st.bucket) * 1000).toLocaleDateString('de-DE'), w, 12);
+  }
+  [x, w, hh] = sizeCv(c2, 70); const tot = Math.max(1, st.init[0] + st.init[1]);
+  [['Ich', st.init[0], '#7cc4ff'], [CONTACT, st.init[1], '#c79bff']].forEach(([l, v, col], j) => { x.fillStyle = col; x.fillRect(80, 8 + j * 28, (w - 130) * v / tot, 18); x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 21 + j * 28); x.textAlign = 'left'; x.fillText(v + ' (' + Math.round(100 * v / tot) + ' %)', 84 + (w - 130) * v / tot, 21 + j * 28); });
+  [x, w, hh] = sizeCv(c3, 90); const mxr = Math.max(1, ...st.res.map(r => r.p90 || 0));
+  [['Ich', st.res[0], '#7cc4ff'], [CONTACT, st.res[1], '#c79bff']].forEach(([l, r, col], j) => {
+    x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 24 + j * 38); if (r.med == null) { x.textAlign = 'left'; x.fillText('keine Daten', 84, 24 + j * 38); return; }
+    x.fillStyle = '#3a4252'; x.fillRect(80, 10 + j * 38, (w - 130) * r.p90 / mxr, 8); x.fillStyle = col; x.fillRect(80, 10 + j * 38, (w - 130) * r.med / mxr, 18);
+    x.fillStyle = '#e4e7ee'; x.textAlign = 'left'; x.fillText(r.med.toFixed(1) + ' / ' + r.p90.toFixed(1) + '  (n=' + r.n + ')', 84 + (w - 130) * r.med / mxr + 4, 24 + j * 38);
+  });
+}
+
+// ---------------------------------------------------------------- graph view (force-directed; canvas 2D, own Barnes-Hut many-body, d3-force style cooling)
+// Effects (sprites, glow, curved links, dashes) switch off above FXMAX nodes; everything else stays the same.
+const FXMAX = 6000;
+const normEnt = a => (Array.isArray(a) ? a : []).map(e => ({ label: String(e.label || e.name || ''), idx: (e.msgs || e.msg_ids || []).map(x => idIdx.get(String(x).replace(/^m/, ''))).filter(x => x != null) })).filter(e => e.label && e.idx.length);
+const TASTE = normEnt(D.taste);
+// evidence anchors: findings, derived from the evidence index
+const ANCH = [], anchIdx = new Map();
+function anch(id, label) { if (!anchIdx.has(id)) { anchIdx.set(id, ANCH.length); ANCH.push({ id, label, msgs: [] }); } return anchIdx.get(id); }
+D.findings.forEach(f => anch('f:' + f.id, (S.findings['f:' + f.id] || {}).title || f.title));
+refByMsg.forEach((refs, i) => refs.forEach(r => ANCH[anch(r.id, r.label)].msgs.push(i)));
+// significance inputs: callbacks/text edges and evidence citations per message
+const EDEG = new Int32Array(N); D.edges.forEach(e => { EDEG[e[0]]++; EDEG[e[1]]++; });
+const CONN = i => EDEG[i] + 3 * (refByMsg.has(i) ? refByMsg.get(i).length : 0);
+const GDEF = () => ({ v: 2,
+  groups: [{ q: 'typ:thema', c: '#e5484d' }, { q: 'typ:befund', c: '#4fb477' }, { q: 'typ:song', c: '#4fc6c6' }, { q: 'typ:tag', c: '#8f8f9a' },
+    { q: 'sender:ich', c: '#e5c07b' }, { q: 'sender:gegenüber', c: '#6b73e0' }],
+  on: { topics: true, msgs: true, songs: true, findings: true, days: false, orphans: N <= 8000, chain: false },
+  disp: { size: 1, link: 1, label: 1.5, arrows: false, animate: !reduceMotion },
+  force: { center: 0.3, repel: 40, link: 0.6, dist: 40 },
+  open: { filter: true, groups: true, disp: false, force: false, topics: false },
+  from: '', to: '', sender: '', q: '', kinds: {}, fixed: {}, hidePanel: false, colorBy: 'groups', legend: true });
+function normGraph(g) {
+  const d = GDEF(); if (!g || typeof g !== 'object' || Array.isArray(g)) return d;
+  for (const k of ['on', 'disp', 'force', 'open', 'kinds', 'fixed']) if (g[k] && typeof g[k] === 'object') d[k] = Object.assign(d[k], g[k]);
+  if (Array.isArray(g.groups)) d.groups = g.groups.filter(x => x && typeof x.q === 'string' && /^#[0-9a-f]{6}$/i.test(x.c || '')).map(x => ({ q: x.q, c: x.c }));
+  for (const k of ['from', 'to', 'sender', 'q']) if (typeof g[k] === 'string') d[k] = g[k];
+  if (['groups', 'mood', 'sender', 'time', 'topic'].includes(g.colorBy)) d.colorBy = g.colorBy;
+  d.hidePanel = !!g.hidePanel; d.legend = g.legend !== false; return d;
+}
+let GS = (S.graph = normGraph(S.graph));
+const persistSoon = debounce(persist, 300);
+const K_MSG = 0, K_TOP = 1, K_SONG = 2, K_FIND = 3, K_DAY = 4;
+// per link type (0 topic, 1 text/callback, 2 finding, 3 entity, 4 day, 5 reply chain, 6 day chain): rest length factor and strength factor
+const TY_D = [1, 2.6, 2.2, 2, 1.4, 0.8, 2.5], TY_S = [1, 0.25, 0.5, 0.5, 0.7, 0.8, 0.9];
+const SENDER_COL = ['#e5c07b', '#6b73e0'];
+let G = { n: 0, m: 0, key: [], kind: new Uint8Array(0), ref: new Int32Array(0), keyIdx: new Map(), nb: new Uint8Array(0), qm: new Uint8Array(0), qOn: false, qCount: 0, bucket: 86400, pal: [], bs: new Int32Array(1), bi: new Int32Array(0), vt: new Uint8Array(0) };
+const GV = { x: 0, y: 0, k: 1 }, GT = { x: 0, y: 0, k: 1 };
+const sim = { alpha: 1, target: 0, decay: 0.0228, running: false, ticks: 0, fit: true, moved: false, theta: 0.9 };
+const play = { on: false, cut: null, last: 0, dur: 14000 };
+let gIntro = 0;
+// smooth rendering: the still scene is cached in two layers (below / above the animated selection links), so the flowing dashes
+// only cost two blits; while things move and frames get slow (> 22 ms), halos, link gradients and the zoom grid pause until it stops
+let gGen = 0, gCacheGen = -1, gLay = null;
+function gLayers() {
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  if (!gLay || gLay.w !== w || gLay.h !== h) {
+    const mk = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
+    const lo = mk(), ha = mk(), hi = mk(); gLay = { w, h, lo, ha, hi, lc: lo.getContext('2d'), ac: ha.getContext('2d'), hc: hi.getContext('2d'), overlay: null }; gCacheGen = -1;
+  }
+  return gLay;
+}
+['pointerup', 'keydown', 'input', 'change'].forEach(ev => addEventListener(ev, () => { gGen++; }, true));   // any user input: rebuild the cache once
+// snapshot of the last full frame at rest: camera moves (zoom, pan, focus jumps) shift / scale it, hover draws it under a background veil
+// with only the hovered neighbourhood on top; a full frame follows ~140 ms after the camera stops. In a software-rendered canvas a full
+// frame of this chat cost 20-120 ms (measured 2026-11-27), a snapshot frame two image copies.
+let gSnap = null;
+function gTakeSnap() {
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  if (!gSnap || gSnap.w !== w || gSnap.h !== h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; gSnap = { cv, cx: cv.getContext('2d'), w, h }; }
+  const x = gSnap.cx; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(ctx.canvas, 0, 0); x.globalCompositeOperation = 'source-over';
+  gSnap.gen = gGen; gSnap.x = GV.x; gSnap.y = GV.y; gSnap.k = GV.k;
+}
+function gCamBlit() {
+  const s = GV.k / gSnap.k, tx = GV.x - gSnap.x * s, ty = GV.y - gSnap.y * s;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (!(tx <= 0 && ty <= 0 && tx + CW * s >= CW && ty + CH * s >= CH)) ctx.drawImage(gBg(), 0, 0, CW, CH);   // only where the moved frame leaves gaps
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty); ctx.drawImage(gSnap.cv, 0, 0, CW, CH); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function gBlit(cv, op) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = op || 'source-over'; ctx.drawImage(cv, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+U.focus = [];
+const hr = k => { let x = Math.imul(k + 1, 2654435761) >>> 0; x = (x ^ (x >>> 15)) >>> 0; x = Math.imul(x, 2246822519) >>> 0; return ((x ^ (x >>> 13)) >>> 0) % 100003 / 100003; };
+let lowerText = null;
+const lowerOf = i => { if (!lowerText) lowerText = M.text.map(t => t.toLowerCase()); return lowerText[i]; };
+const kindOn = k => GS.kinds[k] !== false;
+const moodIdx = s => (s == null ? 0 : s < -0.5 ? 1 : s < -0.15 ? 2 : s <= 0.15 ? 3 : s <= 0.5 ? 4 : 5);
+const isoDay = t => { const d = new Date(t * 1000); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+const fmtD = t => new Date(t * 1000).toLocaleDateString('de-DE');
+const hexRgb = c => { const v = parseInt(c.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+function hslHex(hh, s, l) { const a = s * Math.min(l, 1 - l), f = n => { const k = (n + hh / 30) % 12, v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(255 * v).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
+
+// ---- sprites (radial gradient bodies and soft halos, cached per colour) and the background texture (drawn once)
+const SPR = new Map();
+// small canvases are not GPU-resident: every drawImage from one re-uploads it (~0.1 ms each, ~120 ms for a zoomed-in frame, measured
+// 2026-11-27). An ImageBitmap stays a texture; the canvas is used until the bitmap is ready.
+function toBitmap(obj, key, then) {
+  if (!window.createImageBitmap) return;
+  const src = obj instanceof Map ? obj.get(key) : obj[key];
+  createImageBitmap(src).then(b => { if (obj instanceof Map) obj.set(key, b); else obj[key] = b; (then || requestDraw)(); }).catch(() => {});
+}
+function sprites(col) {
+  let s = SPR.get(col); if (s) return s;
+  const [r, g, b] = hexRgb(/^#[0-9a-f]{6}$/i.test(col) ? col : '#8a8f98');
+  const mk = (sz, fn) => { const c = document.createElement('canvas'); c.width = c.height = sz; fn(c.getContext('2d'), sz); return c; };
+  const body = mk(48, (x, z) => { const gr = x.createRadialGradient(z * 0.38, z * 0.34, z * 0.04, z / 2, z / 2, z / 2); gr.addColorStop(0, 'rgb(' + Math.min(255, r + 85) + ',' + Math.min(255, g + 85) + ',' + Math.min(255, b + 85) + ')'); gr.addColorStop(0.55, 'rgb(' + r + ',' + g + ',' + b + ')'); gr.addColorStop(1, 'rgb(' + ((r * 0.6) | 0) + ',' + ((g * 0.6) | 0) + ',' + ((b * 0.6) | 0) + ')'); x.fillStyle = gr; x.beginPath(); x.arc(z / 2, z / 2, z / 2 - 1, 0, 6.2832); x.fill(); });
+  const halo = mk(96, (x, z) => { const gr = x.createRadialGradient(z / 2, z / 2, z * 0.1, z / 2, z / 2, z / 2); gr.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',.5)'); gr.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)'); x.fillStyle = gr; x.fillRect(0, 0, z, z); });
+  s = { body, halo }; SPR.set(col, s); toBitmap(s, 'body'); toBitmap(s, 'halo'); return s;
+}
+let bgC = null, bgW = 0, bgH = 0;
+function gBg() {
+  if (bgC && bgW === CW && bgH === CH) return bgC; bgW = CW; bgH = CH;
+  const c = document.createElement('canvas'); c.width = Math.max(1, CW); c.height = Math.max(1, CH); const x = c.getContext('2d'); x.fillStyle = '#1e1e1e'; x.fillRect(0, 0, CW, CH);
+  const t = document.createElement('canvas'); t.width = t.height = 128; const tx = t.getContext('2d'), im = tx.createImageData(128, 128);
+  for (let i = 0; i < im.data.length; i += 4) { im.data[i] = im.data[i + 1] = im.data[i + 2] = (hr(i) * 255) | 0; im.data[i + 3] = 10; }
+  tx.putImageData(im, 0, 0); x.fillStyle = x.createPattern(t, 'repeat'); x.fillRect(0, 0, CW, CH);
+  const gr = x.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * 0.3, CW / 2, CH / 2, Math.hypot(CW, CH) * 0.56); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.5)'); x.fillStyle = gr; x.fillRect(0, 0, CW, CH);
+  bgC = c; const w0 = CW, h0 = CH;
+  if (window.createImageBitmap) createImageBitmap(c).then(b => { if (bgW === w0 && bgH === h0) { bgC = b; requestDraw(); } }).catch(() => {});
+  return bgC;
+}
+
+// ---- build (superset of the filtered-in nodes; date range, sender, focus and play only toggle visibility so nodes fade instead of popping)
+function gBuild() {
+  const on = GS.on, old = new Map(), oX = G.X, oY = G.Y, oAp = G.ap;
+  for (let i = 0; i < G.n; i++) old.set(G.key[i], i);
+  const hid = D.topics.map(t => tState(t.id).hidden), ok = new Uint8Array(N), tcnt = new Int32Array(D.topics.length);
+  for (let i = 0; i < N; i++) { const o = !(tIdx[i] >= 0 && hid[tIdx[i]]) && !(effT[i] >= 0 && hid[effT[i]]); ok[i] = o ? 1 : 0; if (o && effT[i] >= 0) tcnt[effT[i]]++; }
+  const keys = [], kinds = [], refs = [], mems = [], at = (k, kd, r, mem) => { keys.push(k); kinds.push(kd); refs.push(r); mems.push(mem || null); return keys.length - 1; };
+  const nT = new Int32Array(D.topics.length).fill(-1), nM = new Int32Array(N).fill(-1);
+  const tmem = D.topics.map(() => []); for (let i = 0; i < N; i++) if (ok[i] && effT[i] >= 0) tmem[effT[i]].push(i);
+  if (on.topics) for (const k of liveTopics()) if (tcnt[k] > 0) nT[k] = at('t' + D.topics[k].id, K_TOP, k, Int32Array.from(tmem[k]));
+  if (on.msgs) for (let i = 0; i < N; i++) if (ok[i]) nM[i] = at('m' + M.id[i], K_MSG, i);
+  const bucket = tmax - tmin > 400 * 86400 ? 7 * 86400 : 86400, dayOf = i => Math.floor((ts[i] - tmin) / bucket), nD = new Map(); G.bucket = bucket;
+  if (on.days) { const dm = new Map(); for (let r = 0; r < N; r++) { const i = ord[r]; if (ok[i]) { const b = dayOf(i); if (!dm.has(b)) dm.set(b, []); dm.get(b).push(i); } } dm.forEach((l, b) => nD.set(b, at('d' + b, K_DAY, b, Int32Array.from(l)))); }
+  const ents = [];
+  if (on.songs) TASTE.forEach((e, j) => { if (e.idx.some(i => ok[i])) ents.push([at('s' + j, K_SONG, j, Int32Array.from(e.idx)), e.idx]); });
+  const anc = [];
+  if (on.findings) ANCH.forEach((a, j) => { if (!a.msgs.length || a.msgs.some(i => ok[i])) anc.push([at('a' + a.id, K_FIND, j, Int32Array.from(a.msgs)), a.msgs]); });
+  const LS = [], LT = [], LY = [], LW = [], seen = new Map(), BIG = 4194304;
+  const link = (a, b, ty) => { if (a < 0 || b < 0 || a === b) return; const key = a < b ? a * BIG + b : b * BIG + a, e = seen.get(key); if (e !== undefined) { LW[e]++; return; } seen.set(key, LS.length); LS.push(a); LT.push(b); LY.push(ty); LW.push(1); };
+  const lift = i => (nM[i] >= 0 ? nM[i] : effT[i] >= 0 ? nT[effT[i]] : -1);
+  if (on.msgs && on.topics) for (let i = 0; i < N; i++) if (ok[i] && effT[i] >= 0) link(nM[i], nT[effT[i]], 0);
+  for (const e of D.edges) if (kindOn(D.edgeKinds[e[2]]) && ok[e[0]] && ok[e[1]]) link(lift(e[0]), lift(e[1]), 1);
+  if (on.chain && on.msgs) { let p = -1; for (let r = 0; r < N; r++) { const i = ord[r]; if (!ok[i]) continue; if (p >= 0 && ts[i] - ts[p] < 6 * 3600) link(nM[p], nM[i], 5); p = i; } }
+  if (on.days) { for (let i = 0; i < N; i++) if (ok[i]) link(nD.get(dayOf(i)), lift(i), 4); const ks = [...nD.keys()].sort((a, b) => a - b); for (let j = 1; j < ks.length; j++) link(nD.get(ks[j - 1]), nD.get(ks[j]), 6); }
+  for (const [nd, idx] of anc.concat(ents)) for (const i of idx) if (ok[i]) link(nd, lift(i), kinds[nd] === K_FIND ? 2 : 3);
+  const n0 = keys.length, deg0 = new Int32Array(n0); for (let l = 0; l < LS.length; l++) { deg0[LS[l]]++; deg0[LT[l]]++; }
+  const nid = new Int32Array(n0); let n = 0; for (let i = 0; i < n0; i++) nid[i] = on.orphans || deg0[i] > 0 ? n++ : -1;
+  const m = LS.length, g = { n, m, key: new Array(n), kind: new Uint8Array(n), ref: new Int32Array(n), keyIdx: new Map(), bucket, nb: new Uint8Array(n), qm: new Uint8Array(n), qOn: false, qCount: 0, okm: ok, mv: new Uint8Array(N), mem: new Array(n).fill(null), hc: new Int32Array(n),
+    X: new Float64Array(n), Y: new Float64Array(n), VX: new Float64Array(n), VY: new Float64Array(n), FX: new Float64Array(n), FY: new Float64Array(n), fixed: new Uint8Array(n), Q: new Float64Array(n), cm: new Float32Array(n),
+    rr: new Float32Array(n), deg: new Int32Array(n), ls: new Int32Array(m), lt: new Int32Array(m), lty: new Uint8Array(m), lw: new Float32Array(m), lb: new Float32Array(m), lstr: new Float32Array(m), pal: [], bs: new Int32Array(1), bi: new Int32Array(0),
+    gc: new Uint16Array(n), ap: new Float32Array(n), vt: new Uint8Array(n), act: new Uint8Array(n), al: new Int32Array(n), na: 0, anim: true, visDirty: false, fx: n <= FXMAX, hub: [] };
+  for (let i = 0; i < n0; i++) { const j = nid[i]; if (j < 0) continue; g.key[j] = keys[i]; g.kind[j] = kinds[i]; g.ref[j] = refs[i]; g.mem[j] = mems[i]; g.keyIdx.set(keys[i], j); }
+  for (let l = 0; l < m; l++) { g.ls[l] = nid[LS[l]]; g.lt[l] = nid[LT[l]]; g.lty[l] = LY[l]; g.lw[l] = LW[l]; g.deg[g.ls[l]]++; g.deg[g.lt[l]]++; }
+  for (let l = 0; l < m; l++) { const a = g.deg[g.ls[l]], b = g.deg[g.lt[l]]; g.lb[l] = a / (a + b); g.lstr[l] = TY_S[g.lty[l]] / Math.min(a, b); }
+  g.adjS = new Int32Array(n + 1); for (let l = 0; l < m; l++) { g.adjS[g.ls[l] + 1]++; g.adjS[g.lt[l] + 1]++; }
+  for (let i = 0; i < n; i++) g.adjS[i + 1] += g.adjS[i];
+  const fill = g.adjS.slice(0, n); g.adjL = new Int32Array(2 * m); for (let l = 0; l < m; l++) { g.adjL[fill[g.ls[l]]++] = l; g.adjL[fill[g.lt[l]]++] = l; }
+  const R = 60 + 5 * Math.sqrt(n); let hubs = 0; for (let i = 0; i < n; i++) if (g.kind[i]) hubs++;
+  const have = new Uint8Array(n); let hk = 0;
+  const place = (i, x, y) => { g.X[i] = x; g.Y[i] = y; have[i] = 1; };
+  for (let i = 0; i < n; i++) {
+    const key = g.key[i], pin = GS.fixed[key], o = old.get(key);
+    if (o != null) g.ap[i] = oAp[o];
+    if (pin) { place(i, pin[0], pin[1]); g.fixed[i] = 1; g.FX[i] = pin[0]; g.FY[i] = pin[1]; } else if (o != null) place(i, oX[o], oY[o]);
+    else if (g.kind[i]) { const a = hk * 2.399963, r = R * (0.3 + 0.7 * Math.sqrt((hk + 1) / (hubs + 1))); hk++; place(i, Math.cos(a) * r, Math.sin(a) * r); }
+  }
+  for (let i = 0; i < n; i++) if (!have[i]) {
+    const ii = g.ref[i], hub = g.kind[i] === 0 && effT[ii] >= 0 && nT[effT[ii]] >= 0 ? nid[nT[effT[ii]]] : -1, a = hr(ii) * 6.2832, r = hub >= 0 ? 10 + 30 * hr(ii + 77) : R * Math.sqrt(hr(ii + 5));
+    place(i, (hub >= 0 && have[hub] ? g.X[hub] : 0) + Math.cos(a) * r, (hub >= 0 && have[hub] ? g.Y[hub] : 0) + Math.sin(a) * r);
+  }
+  // size by significance: links + evidence citations + callbacks (messages), links (hubs)
+  for (let i = 0; i < n; i++) { const d = g.deg[i], k = g.kind[i]; g.rr[i] = Math.min(34, k === 0 ? 2.2 + 0.5 * Math.sqrt(d + 2.5 * CONN(g.ref[i])) : 4.5 + 1.3 * Math.sqrt(d)); g.cm[i] = k === 0 ? 1 : 1 + 0.5 * Math.sqrt(d); if (k) g.hub.push(i); }
+  const first = !G.n;
+  G = g; U.ghover = -1; gtN = -1; if (U.focus.length && !U.focus.every(k => G.keyIdx.has(k))) U.focus = [];
+  const big = n > 8000 ? (n > 15000 ? 100 : 150) : 300; sim.decay = 1 - Math.pow(0.001, 1 / big); sim.theta = n > 6000 ? 1.3 : 0.9; sim.ticks = 0; sim.alpha = Math.max(sim.alpha, first ? 1 : 0.7); sim.running = true; sim.fit = first || !sim.moved;
+  if (first) gIntro = 0;
+  applyVis(); gRecolor(); gSearch(); gFocusBar(); requestDraw();
+}
+const wake = a => { sim.alpha = Math.max(sim.alpha, a || 0.3); sim.running = true; requestDraw(); };
+
+// visibility: date range (timeline brush), play cut, sender, focus neighbourhood
+function applyVis() {
+  const n = G.n; if (!n) return;
+  const t0 = GS.from ? new Date(GS.from + 'T00:00:00').getTime() / 1000 : -Infinity; let te = GS.to ? new Date(GS.to + 'T00:00:00').getTime() / 1000 + 86400 : Infinity; if (play.cut != null) te = Math.min(te, play.cut);
+  const sdr = GS.sender === '' ? -1 : +GS.sender, mv = G.mv;
+  for (let i = 0; i < N; i++) mv[i] = G.okm[i] && ts[i] >= t0 && ts[i] < te && (sdr < 0 || M.s[i] === sdr) ? 1 : 0;
+  let fv = null;
+  if (U.focus.length) { const f = G.keyIdx.get(U.focus[U.focus.length - 1]); fv = new Uint8Array(n); if (f != null) { fv[f] = 1; let fr = [f]; for (let d = 0; d < 2; d++) { const nx = []; for (const a of fr) for (let q = G.adjS[a]; q < G.adjS[a + 1]; q++) { const l = G.adjL[q], b = G.ls[l] === a ? G.lt[l] : G.ls[l]; if (!fv[b]) { fv[b] = 1; nx.push(b); } } fr = nx; } } }
+  let vis = 0;
+  for (let i = 0; i < n; i++) {
+    let v; if (G.kind[i] === K_MSG) v = mv[G.ref[i]]; else { const mem = G.mem[i]; let c = 0; if (mem) for (let q = 0; q < mem.length; q++) c += mv[mem[q]]; G.hc[i] = c; v = mem && mem.length ? c > 0 : true; }
+    if (fv && !fv[i]) v = false; G.vt[i] = v ? 1 : 0; vis += v ? 1 : 0;
+  }
+  G.nVis = vis; G.anim = true; updateGInfo(); requestDraw();
+}
+
+// ---- colour groups (queries) and colour-by schemes
+function parseQ(q) {
+  q = q.trim(); const m = /^([a-zäöüß]+):\s*(.*)$/i.exec(q); let key = 'text', val = q; if (m) { key = m[1].toLowerCase(); val = m[2]; }
+  val = val.trim().toLowerCase(); if (!val) return null;
+  const msg = n => G.kind[n] === K_MSG;
+  switch (key) {
+    case 'sender': { const s = /^(ich|me|i)$/.test(val) ? 0 : /^(gegen|kontakt|contact|other)/.test(val) || CONTACT.toLowerCase().includes(val) ? 1 : -1; return n => msg(n) && M.s[G.ref[n]] === s; }
+    case 'topic': case 'thema': { const set = new Set(liveTopics().filter(k => topicLabel(D.topics[k]).toLowerCase().includes(val) || String(D.topics[k].id).toLowerCase() === val)); return n => (G.kind[n] === K_TOP ? set.has(G.ref[n]) : msg(n) && effT[G.ref[n]] >= 0 && set.has(effT[G.ref[n]])); }
+    case 'mood': case 'stimmung': { const f = /^pos/.test(val) ? s => s > 0.15 : /^neg/.test(val) ? s => s < -0.15 : /^neu/.test(val) ? s => Math.abs(s) <= 0.15 : null; return f && (n => msg(n) && M.ms[G.ref[n]] != null && f(M.ms[G.ref[n]])); }
+    case 'tag': return n => msg(n) && (S.tags[M.id[G.ref[n]]] || []).some(t => t.toLowerCase().includes(val));
+    case 'finding': case 'befund': return n => (G.kind[n] === K_FIND ? ANCH[G.ref[n]].id.toLowerCase() === 'f:' + val || ANCH[G.ref[n]].id.toLowerCase() === val || ANCH[G.ref[n]].label.toLowerCase().includes(val)
+      : msg(n) && (refByMsg.get(G.ref[n]) || []).some(r => r.id.toLowerCase() === 'f:' + val || r.id.toLowerCase() === val || r.label.toLowerCase().includes(val)));
+    case 'typ': { const k = /^(thema|themen|topic)/.test(val) ? K_TOP : /^(song|band)/.test(val) ? K_SONG : /^(befund|finding)/.test(val) ? K_FIND : /^(tag|woche)/.test(val) ? K_DAY : /^(nachricht|msg|message)/.test(val) ? K_MSG : -1; return n => G.kind[n] === k; }
+    default: return n => (msg(n) ? lowerOf(G.ref[n]).includes(val) : nodeLabel(n).toLowerCase().includes(val));
+  }
+}
+function schemeColor(i) {
+  switch (GS.colorBy) {
+    case 'mood': return MOOD_COL[moodIdx(M.ms[i])];
+    case 'sender': return SENDER_COL[M.s[i]];
+    case 'time': return hslHex(220 - 190 * Math.round(12 * (ts[i] - tmin) / (tmax - tmin)) / 12, 0.75, 0.62);
+    case 'topic': return effT[i] >= 0 ? topicColor(D.topics[effT[i]], effT[i]) : '#8d94a5';
+  }
+  return null;
+}
+function gRecolor() {
+  const n = G.n, preds = GS.groups.map(g => { try { return parseQ(g.q); } catch (e) { return null; } }), pal = GS.groups.map(g => g.c), idx = new Map(), gc = new Uint16Array(n); pal.push('#8a8f98');
+  pal.forEach((c, j) => { if (!idx.has(c)) idx.set(c, j); });
+  const use = c => { if (!/^#[0-9a-f]{6}$/i.test(c)) c = '#8a8f98'; let e = idx.get(c); if (e == null) { e = pal.length; pal.push(c); idx.set(c, e); } return e; };
+  for (let i = 0; i < n; i++) {
+    let b = GS.groups.length; for (let g = 0; g < preds.length; g++) if (preds[g] && preds[g](i)) { b = g; break; }
+    if (G.kind[i] === K_TOP) { const c = S.topicColors[D.topics[G.ref[i]].id] || (GS.colorBy === 'topic' ? topicColor(D.topics[G.ref[i]], G.ref[i]) : ''); if (c) b = use(c); }
+    else if (G.kind[i] === K_MSG && GS.colorBy !== 'groups') b = use(schemeColor(G.ref[i]));
+    gc[i] = b;
+  }
+  const cnt = new Int32Array(pal.length + 1); for (let i = 0; i < n; i++) cnt[gc[i] + 1]++;
+  for (let b = 0; b < pal.length; b++) cnt[b + 1] += cnt[b];
+  G.pal = pal; G.gc = gc; G.bs = cnt.slice(); const pos = cnt.slice(); G.bi = new Int32Array(n); for (let i = 0; i < n; i++) G.bi[pos[gc[i]]++] = i;
+  G.spr = G.fx ? pal.map(sprites) : null; gLegend(); requestDraw();
+}
+const nodeCol = i => G.pal[G.gc[i]] || '#8a8f98';
+function nodeLabel(n) {
+  const r = G.ref[n];
+  switch (G.kind[n]) { case K_MSG: return clip(M.text[r], 28); case K_TOP: return topicLabel(D.topics[r]); case K_SONG: return TASTE[r].label; case K_FIND: return ANCH[r].label || ''; default: return (G.bucket > 86400 ? 'Woche ab ' : '') + fmtD(tmin + r * G.bucket); }
+}
+function gSearch() {
+  const q = (GS.q || '').trim().toLowerCase(), n = G.n; G.qOn = !!q; G.qCount = 0; G.qm.fill(0);
+  if (q) for (let i = 0; i < n; i++) {
+    let hit;
+    if (G.kind[i] === K_MSG) { const id = M.id[G.ref[i]]; hit = lowerOf(G.ref[i]).includes(q) || (S.notes[id] || '').toLowerCase().includes(q) || (S.tags[id] || []).some(t => t.toLowerCase().includes(q)); } else hit = nodeLabel(i).toLowerCase().includes(q);
+    if (hit) { G.qm[i] = 1; G.qCount++; }
+  }
+  updateGInfo(); requestDraw();
+}
+function gHover(n) {
+  if (n === U.ghover) return; U.ghover = n; G.nb.fill(0);
+  if (n >= 0) { G.nb[n] = 1; for (let k = G.adjS[n]; k < G.adjS[n + 1]; k++) { const l = G.adjL[k]; G.nb[G.ls[l] === n ? G.lt[l] : G.ls[l]] = 1; } } else gTip(-1);
+  camDraw();
+}
+
+// ---- simulation (active nodes only: hidden nodes neither move nor push)
+let qCap = 0, qCh, qPt, qQ, qSx, qSy, qS; const qStack = new Int32Array(1024);
+function qGrow(cap) { const o = { ch: qCh, pt: qPt, q: qQ, sx: qSx, sy: qSy, s: qS }; qCh = new Int32Array(4 * cap); qPt = new Int32Array(cap); qQ = new Float64Array(cap); qSx = new Float64Array(cap); qSy = new Float64Array(cap); qS = new Float64Array(cap);
+  if (qCap) { qCh.set(o.ch); qPt.set(o.pt); qQ.set(o.q); qSx.set(o.sx); qSy.set(o.sy); qS.set(o.s); } qCap = cap; }
+function manyBody(L, na, X, Y, Q, alpha, VX, VY, theta, maxd2) {
+  if (!na) return; if (qCap < 2 * na + 16) qGrow(Math.max(1024, 3 * na + 64));
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let j = 0; j < na; j++) { const i = L[j]; if (X[i] < x0) x0 = X[i]; if (X[i] > x1) x1 = X[i]; if (Y[i] < y0) y0 = Y[i]; if (Y[i] > y1) y1 = Y[i]; }
+  const bs = Math.max(x1 - x0, y1 - y0) + 1e-3; let cnt = 1;
+  const mk = (pt, q, x, y, s) => { if (cnt >= qCap) qGrow(qCap * 2); const c = cnt++; qCh[4 * c] = qCh[4 * c + 1] = qCh[4 * c + 2] = qCh[4 * c + 3] = -1; qPt[c] = pt; qQ[c] = q; qSx[c] = q * x; qSy[c] = q * y; qS[c] = s; return c; };
+  qCh[0] = qCh[1] = qCh[2] = qCh[3] = -1; qPt[0] = -1; qQ[0] = 0; qSx[0] = 0; qSy[0] = 0; qS[0] = bs;
+  for (let jj = 0; jj < na; jj++) {
+    const i = L[jj]; let node = 0, cx = x0, cy = y0, s = bs, depth = 0; const q = Q[i];
+    for (;;) {
+      if (qPt[node] >= 0) {
+        const j = qPt[node];
+        if (depth > 40 || (X[j] === X[i] && Y[j] === Y[i])) { X[i] += (hr(i + depth) - 0.5) * 1e-2; Y[i] += (hr(i + 9) - 0.5) * 1e-2; if (depth > 40) break; }
+        qPt[node] = -1; const h = s / 2, qj = (Y[j] >= cy + h ? 2 : 0) + (X[j] >= cx + h ? 1 : 0); qCh[4 * node + qj] = mk(j, Q[j], X[j], Y[j], h);
+      }
+      const x = X[i], y = Y[i]; qQ[node] += q; qSx[node] += q * x; qSy[node] += q * y;
+      const h = s / 2, qx = x >= cx + h ? 1 : 0, qy = y >= cy + h ? 1 : 0, slot = 4 * node + qy * 2 + qx, c = qCh[slot];
+      if (c < 0) { qCh[slot] = mk(i, q, x, y, h); break; }
+      node = c; cx += qx * h; cy += qy * h; s = h; depth++;
+    }
+  }
+  const th2 = theta * theta;
+  for (let jj = 0; jj < na; jj++) {
+    const i = L[jj], xi = X[i], yi = Y[i]; let fx = 0, fy = 0, sp = 0; qStack[sp++] = 0;
+    while (sp) {
+      const nd = qStack[--sp], q = qQ[nd]; if (q === 0) continue;
+      const dx = qSx[nd] / q - xi, dy = qSy[nd] / q - yi; let d2 = dx * dx + dy * dy;
+      const pt = qPt[nd];
+      if (pt >= 0) { if (pt === i) continue; }
+      else if (qS[nd] * qS[nd] >= th2 * d2) { for (let k = 0; k < 4; k++) { const c = qCh[4 * nd + k]; if (c >= 0 && sp < 1020) qStack[sp++] = c; } continue; }
+      if (d2 > maxd2) continue; if (d2 < 1) d2 = 1;
+      const w = q * alpha / d2; fx += dx * w; fy += dy * w;
+    }
+    VX[i] += fx; VY[i] += fy;
+  }
+}
+function gTick() {
+  const n = G.n; if (!n) return;
+  sim.alpha += (sim.target - sim.alpha) * sim.decay; sim.ticks++;
+  const a = sim.alpha, F = GS.force, X = G.X, Y = G.Y, VX = G.VX, VY = G.VY, m = G.m, ls = G.ls, lt = G.lt, lty = G.lty, lb = G.lb, lstr = G.lstr, act = G.act, L = G.al, na = G.na;
+  for (let l = 0; l < m; l++) {
+    const s = ls[l], t = lt[l]; if (!act[s] || !act[t]) continue; let x = X[t] + VX[t] - X[s] - VX[s], y = Y[t] + VY[t] - Y[s] - VY[s]; if (x === 0) x = (hr(l) - 0.5) * 1e-2; if (y === 0) y = (hr(l + 3) - 0.5) * 1e-2;
+    let d = Math.sqrt(x * x + y * y); d = (d - F.dist * TY_D[lty[l]]) / d * a * lstr[l] * F.link; x *= d; y *= d; const b = lb[l];
+    VX[t] -= x * b; VY[t] -= y * b; VX[s] += x * (1 - b); VY[s] += y * (1 - b);
+  }
+  const cs = F.center * 0.1 * a, Q = G.Q, cm = G.cm; for (let j = 0; j < na; j++) { const i = L[j]; VX[i] -= X[i] * cs; VY[i] -= Y[i] * cs; Q[i] = -F.repel * cm[i]; }
+  manyBody(L, na, X, Y, Q, a, VX, VY, sim.theta, n > 6000 ? 2.5e6 : Infinity);
+  for (let j = 0; j < na; j++) { const i = L[j]; if (G.fixed[i]) { X[i] = G.FX[i]; Y[i] = G.FY[i]; VX[i] = VY[i] = 0; } else { VX[i] *= 0.6; VY[i] *= 0.6; X[i] += VX[i]; Y[i] += VY[i]; } }
+  if (a < 0.001 && sim.target === 0) sim.running = false;
+}
+function gStep(now) { // returns true while another frame is needed
+  let again = false, moved = false;
+  if (!G.last) G.last = now; const raw = Math.max(0, Math.min(64, now - G.last)); G.last = now;
+  // smoothed frame time: privacy browsers (LibreWolf: resistFingerprinting) quantise timestamps to ~16.7 ms, so on a fast monitor several
+  // frames share one timestamp and time-based animation stutters; the average frame interval moves things evenly
+  G.fdt = G.fdt ? G.fdt * 0.85 + raw * 0.15 : 16.7; const dt = G.fdt; G.clk = (G.clk || 0) + dt;
+  if (G.visDirty) { G.visDirty = false; applyVis(); wake(0.15); moved = true; }
+  if (play.on) {
+    const b = brush(), end = tmin + b[1] * (tmax - tmin); play.cut += dt / play.dur * (tmax - tmin);
+    if (play.cut >= end) { play.on = false; play.cut = null; } G.visDirty = true; again = moved = true;
+  }
+  if (gIntro < 1) { gIntro = reduceMotion ? 1 : Math.min(1, gIntro + dt / 450); again = moved = true; }
+  if (G.anim || sim.running) {
+    let moving = false; const ap = G.ap, vt = G.vt, act = G.act, n = G.n, L = G.al; let na = 0;
+    for (let i = 0; i < n; i++) { const t = vt[i]; let a = ap[i]; if (a !== t) { a += (t - a) * (reduceMotion ? 1 : 0.17); if (Math.abs(t - a) < 0.015) a = t; else moving = true; ap[i] = a; } const ac = a > 0.02 || t ? 1 : 0; act[i] = ac; if (ac) L[na++] = i; }
+    G.na = na; G.anim = moving; if (moving) again = moved = true;
+  }
+  if (sim.running && G.n) {
+    moved = true; const t0 = performance.now(), anim = GS.disp.animate, budget = anim ? (G.n < 3000 ? 7 : 10) : 40, per = anim ? (G.n < 3000 ? 2 : 1) : 4000;
+    let k = 0; do { gTick(); k++; if (sim.fit && (sim.ticks === 12 || sim.ticks % 30 === 0)) gFit(false); } while (sim.running && k < per && performance.now() - t0 < budget);
+    if (sim.running) again = true; else if (sim.fit) gFit(true);
+  }
+  const dx = GT.x - GV.x, dy = GT.y - GV.y, dk = GT.k - GV.k;
+  if (Math.abs(dx) + Math.abs(dy) + Math.abs(dk) * 100 > 0.05 && !reduceMotion) { GV.x += dx * 0.2; GV.y += dy * 0.2; GV.k += dk * 0.2; again = true; } else { GV.x = GT.x; GV.y = GT.y; GV.k = GT.k; }
+  if ((U.gkey || U.sel >= 0) && G.fx && GS.disp.animate && !reduceMotion) again = true;   // flowing dashes on the selection
+  if (moved) { gGen++; G.ft = G.ft ? G.ft * 0.8 + Math.min(dt, 50) * 0.2 : 16; } else G.ft = 0;
+  const cam = GV.x + ',' + GV.y + ',' + GV.k; if (cam !== G.camKey) { G.camKey = cam; G.camT = G.clk; }
+  G.camQuiet = G.clk - (G.camT || 0) > 140; if (!G.camQuiet) again = true;        // keep frames coming until the sharp frame after the camera stops
+  G.content = moved; G.moving = moved || !G.camQuiet; G.lite = moved && G.ft > 22;
+  if (G.lite) again = true;              // one more frame, at full quality, once the motion has stopped
+  gDraw(now); return again;
+}
+function gBox(list, pad) { // fit rectangle of the given node indices, leaving room for the floating panel
+  const nn = list.length; if (!nn) return;
+  const xs = Float64Array.from(list, i => G.X[i]).sort(), ys = Float64Array.from(list, i => G.Y[i]).sort(), lo = nn > 40 ? Math.floor(nn * 0.02) : 0, hi = nn > 40 ? Math.ceil(nn * 0.98) - 1 : nn - 1;
+  const bw = Math.max(40, xs[hi] - xs[lo]), bh = Math.max(40, ys[hi] - ys[lo]), aw = Math.max(200, CW - (GS.hidePanel ? 0 : 290)), k = Math.max(0.03, Math.min(2.5, pad * Math.min(aw / bw, CH / bh)));
+  GT.k = k; GT.x = aw / 2 - (xs[lo] + bw / 2) * k; GT.y = CH / 2 - (ys[lo] + bh / 2) * k;
+}
+function gFit(smooth) {
+  const L = []; for (let i = 0; i < G.n; i++) if (G.act[i] && G.vt[i]) L.push(i); if (!L.length) return;
+  gBox(L, 0.88); if (!smooth || reduceMotion) { GV.x = GT.x; GV.y = GT.y; GV.k = GT.k; } sim.fit = smooth ? false : sim.fit; if (smooth) sim.moved = false; requestDraw();
+}
+function gGoto(n) { // ease to the node and its neighbourhood
+  const L = [n]; for (let q = G.adjS[n]; q < G.adjS[n + 1]; q++) { const l = G.adjL[q], b = G.ls[l] === n ? G.lt[l] : G.ls[l]; if (G.vt[b]) L.push(b); }
+  gBox(L, 0.7); GT.k = Math.max(0.5, Math.min(GT.k, 3)); if (L.length < 3) { GT.k = Math.max(GV.k, 1.8); GT.x = (CW - (GS.hidePanel ? 0 : 290)) / 2 - G.X[n] * GT.k; GT.y = CH / 2 - G.Y[n] * GT.k; }
+  sim.fit = false; sim.moved = true; requestDraw();
+}
+function gResized(ow, oh) { if (U.mode !== 'graph' || !ow) return; GT.x += (CW - ow) / 2; GT.y += (CH - oh) / 2; GV.x += (CW - ow) / 2; GV.y += (CH - oh) / 2; requestDraw(); }
+
+// ---- drawing
+function pillPath(c, x, y, w, h) { const r = h / 2; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function gDraw(now) {
+  now = now || performance.now();
+  if (U.ghover >= 0 && G.n > 0 && !G.content && !G.moving && !(gSnap && gSnap.gen === gGen && gSnap.x === GV.x && gSnap.y === GV.y && gSnap.k === GV.k)) {
+    const hv = U.ghover; U.ghover = -1; gDraw(now); U.ghover = hv;                         // one hover-free frame for the snapshot, then hover on top
+  }
+  const snapOk = !!gSnap && gSnap.gen === gGen && gSnap.w === ctx.canvas.width && gSnap.h === ctx.canvas.height && !G.content && G.n > 0;
+  const sameCam = snapOk && gSnap.x === GV.x && gSnap.y === GV.y && gSnap.k === GV.k;
+  if (snapOk && !sameCam && !G.camQuiet) { gCamBlit(); gStrip(); return; }                    // camera moving: shift / scale the last frame
+  const dashSel = G.n > 0 && (U.gkey || U.sel >= 0) && G.fx && GS.disp.animate && !reduceMotion;
+  if (snapOk && sameCam && U.ghover < 0 && !dashSel) { gBlit(gSnap.cv); gStrip(); return; }    // e.g. the pointer left a node
+  const ov = snapOk && sameCam && U.ghover >= 0, useLay = dashSel && !G.moving && !ov;     // ov: hover drawn over the snapshot
+  if (useLay && gLay && gLay.overlay && gCacheGen === gGen && gLay.w === ctx.canvas.width && gLay.h === ctx.canvas.height) {
+    gBlit(gLay.lo); gLay.overlay(now); gBlit(gLay.ha, 'lighter'); gBlit(gLay.hi); gStrip(); return;      // nothing changed but the dashes
+  }
+  if (useLay) gLayers();
+  let c = useLay ? gLay.lc : ctx; const W = CW, H = CH, lite = !!G.lite; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.setLineDash([]);
+  if (ov) { gBlit(gSnap.cv); c.globalAlpha = 0.86; c.drawImage(gBg(), 0, 0, W, H); c.globalAlpha = 1; } else c.drawImage(gBg(), 0, 0, W, H);
+  const n = G.n; if (!n) { c.fillStyle = '#8a8f98'; c.font = '13px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Keine Knoten bei diesen Filtern', W / 2, H / 2); gStrip(); return; }
+  const fx = G.fx, k = GV.k, ox = GV.x, oy = GV.y, X = G.X, Y = G.Y, hov = U.ghover, hasH = hov >= 0, hasQ = G.qOn, dimming = hasH || hasQ, dsz = GS.disp.size, m = G.m, sq = Math.sqrt(k), ap = G.ap, act = G.act, intro = gIntro * gIntro * (3 - 2 * gIntro);
+  const selK = U.gkey ? G.keyIdx.get(U.gkey) : U.sel >= 0 ? G.keyIdx.get('m' + M.id[U.sel]) : undefined, sel = selK == null ? -1 : selK;
+  const rad = i => Math.max(1, G.rr[i] * dsz * Math.min(2.2, Math.max(0.35, sq)) * (0.45 + 0.55 * ap[i]) * (0.6 + 0.4 * intro));
+  const vis = (x, y) => x > -20 && x < W + 20 && y > -20 && y < H + 20;
+  if (fx && !lite && !ov && k > 2.2) { // faint grid at high zoom
+    const st = 60 * k, a = Math.min(0.06, (k - 2.2) * 0.03); c.strokeStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')'; c.lineWidth = 1; c.beginPath();
+    for (let x = ((ox % st) + st) % st; x < W; x += st) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = ((oy % st) + st) % st; y < H; y += st) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+  }
+  // links: arcs with a slight bend, strength by weight; light grey, brighter + gradient + flowing dashes for hover / selection
+  const lp = (l, x0, y0, x1, y1) => { c.moveTo(x0, y0); if (fx) { const o = (l & 1 ? 0.1 : -0.1); c.quadraticCurveTo((x0 + x1) / 2 - (y1 - y0) * o, (y0 + y1) / 2 + (x1 - x0) * o, x1, y1); } else c.lineTo(x1, y1); };
+  const lw0 = GS.disp.link * Math.min(2.5, Math.max(0.6, sq)), baseA = (dimming ? 0.06 : fx ? 0.3 : 0.2) * intro; let trans = 0;
+  for (let pass = ov ? 2 : 0; pass < 2; pass++) {
+    c.lineWidth = lw0 * (pass ? 1.6 : 1); c.strokeStyle = 'rgba(150,150,150,' + (baseA * (pass ? 1.8 : 1)).toFixed(3) + ')'; c.beginPath();
+    for (let l = 0; l < m; l++) {
+      const s = G.ls[l], t = G.lt[l]; if (!act[s] || !act[t] || (G.lw[l] > 1) !== (pass === 1)) continue;
+      const x0 = X[s] * k + ox, y0 = Y[s] * k + oy, x1 = X[t] * k + ox, y1 = Y[t] * k + oy; if (!vis(x0, y0) && !vis(x1, y1) && !((x0 < 0) !== (x1 < 0) || (y0 < 0) !== (y1 < 0))) continue;
+      if (ap[s] < 0.98 || ap[t] < 0.98) { if (trans++ < 500) { c.stroke(); c.globalAlpha = Math.min(ap[s], ap[t]); c.beginPath(); lp(l, x0, y0, x1, y1); c.stroke(); c.globalAlpha = 1; c.beginPath(); } continue; }
+      lp(l, x0, y0, x1, y1);
+    }
+    c.stroke();
+  }
+  const hl = (nd, dashed) => {
+    const cnt = G.adjS[nd + 1] - G.adjS[nd]; c.lineWidth = 1.5 * lw0; c.globalAlpha = 0.95; if (dashed) { c.setLineDash([7, 6]); c.lineDashOffset = -((G.clk || now) / 40) % 13; }
+    for (let q = G.adjS[nd]; q < G.adjS[nd + 1]; q++) {
+      const l = G.adjL[q], s = G.ls[l], t = G.lt[l]; if (!act[s] || !act[t]) continue; const x0 = X[s] * k + ox, y0 = Y[s] * k + oy, x1 = X[t] * k + ox, y1 = Y[t] * k + oy;
+      if (fx && !lite && cnt < 160) { const gr = c.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, nodeCol(s)); gr.addColorStop(1, nodeCol(t)); c.strokeStyle = gr; } else c.strokeStyle = 'rgba(215,215,220,.85)';
+      c.beginPath(); lp(l, x0, y0, x1, y1); c.stroke();
+    }
+    c.setLineDash([]); c.globalAlpha = 1;
+  };
+  if (hasH) hl(hov, false); if (sel >= 0 && sel !== hov && !useLay && !ov) hl(sel, true);
+  if (!ov && GS.disp.arrows && m <= 6000 && k > 0.35) {
+    c.fillStyle = dimming ? 'rgba(150,150,150,0.25)' : 'rgba(170,170,170,0.7)'; c.beginPath(); const sz = 3 + 2.5 * GS.disp.link;
+    for (let l = 0; l < m; l++) { const s = G.ls[l], t = G.lt[l]; if (!act[s] || !act[t]) continue; const x0 = X[s] * k + ox, y0 = Y[s] * k + oy, x1 = X[t] * k + ox, y1 = Y[t] * k + oy; if (!vis(x1, y1)) continue; const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (d < 1) continue;
+      const ux = dx / d, uy = dy / d, r = rad(t) + 1, bx = x1 - ux * r, by = y1 - uy * r; c.moveTo(bx, by); c.lineTo(bx - ux * sz - uy * sz * 0.5, by - uy * sz + ux * sz * 0.5); c.lineTo(bx - ux * sz + uy * sz * 0.5, by - uy * sz - ux * sz * 0.5); }
+    c.fill();
+  }
+  const fresh = cx => { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, gLay.w, gLay.h); cx.setTransform(dpr, 0, 0, dpr, 0, 0); return cx; };
+  // nodes: first every halo, added up (own layer when cached, so it stays additive over links and background), then the bodies
+  const isDim = i => (hasH && !G.nb[i]) || (hasQ && !G.qm[i]);
+  if (useLay) fresh(gLay.ac);
+  if (fx && !lite) {
+    const hc = useLay ? gLay.ac : c; hc.globalCompositeOperation = 'lighter';
+    for (let pass = dimming && !ov ? 0 : 1; pass < 2; pass++) for (let sw = 0; sw < 2; sw++) for (let q = 0; q < n; q++) {
+      const i = G.bi[q]; if (!act[i] || (G.kind[i] !== 0) !== (sw === 1) || !(sw === 1 || i === sel || i === hov)) continue; if (dimming && isDim(i) !== (pass === 0)) continue;
+      const x = X[i] * k + ox, y = Y[i] * k + oy; if (x < -60 || x > W + 60 || y < -60 || y > H + 60) continue;
+      const r = rad(i), al = ap[i] * (pass === 0 ? 0.14 : 1) * intro, hs = r * (i === hov || i === sel ? 4 : 3);
+      hc.globalAlpha = al * (i === hov || i === sel ? 0.9 : 0.55); hc.drawImage(G.spr[G.gc[i]].halo, x - hs, y - hs, 2 * hs, 2 * hs);
+    }
+    hc.globalCompositeOperation = 'source-over'; hc.globalAlpha = 1;
+  }
+  if (useLay) c = fresh(gLay.hc);
+  for (let pass = dimming && !ov ? 0 : 1; pass < 2; pass++) for (let sw = 0; sw < 2; sw++) {
+    if (fx) {
+      // per colour: dots under 3 px radius go into one path and one fill (the sprite's shading is invisible at that size; ~1,200
+      // single drawImage calls per frame were the main cost), bigger nodes keep the textured sprite
+      const base = (pass === 0 ? 0.14 : 1) * intro;
+      for (let b = 0; b < G.pal.length; b++) {
+        const s0 = G.bs[b], e0 = G.bs[b + 1]; if (s0 === e0) continue; let open = false; c.fillStyle = G.pal[b];
+        for (let q = s0; q < e0; q++) {
+          const i = G.bi[q]; if (!act[i] || (G.kind[i] !== 0) !== (sw === 1)) continue; if (dimming && isDim(i) !== (pass === 0)) continue;
+          const x = X[i] * k + ox, y = Y[i] * k + oy; if (x < -60 || x > W + 60 || y < -60 || y > H + 60) continue;
+          const r = rad(i);
+          if (r < 3 && ap[i] > 0.98) { if (!open) { c.beginPath(); open = true; } c.moveTo(x + r, y); c.arc(x, y, r, 0, 6.2832); continue; }
+          c.globalAlpha = ap[i] * base;
+          if (r < 1.7) c.fillRect(x - r, y - r, 2 * r, 2 * r); else c.drawImage(G.spr[b].body, x - r, y - r, 2 * r, 2 * r);
+        }
+        if (open) { c.globalAlpha = base; c.fill(); }
+      }
+    } else {
+      c.globalAlpha = (pass === 0 ? 0.14 : 1) * intro;
+      for (let b = 0; b < G.pal.length; b++) {
+        const s = G.bs[b], e = G.bs[b + 1]; if (s === e) continue; c.fillStyle = G.pal[b]; c.beginPath();
+        for (let q = s; q < e; q++) { const i = G.bi[q]; if (!act[i] || ap[i] < 0.5 || (G.kind[i] !== 0) !== (sw === 1)) continue; if (dimming && isDim(i) !== (pass === 0)) continue;
+          const x = X[i] * k + ox, y = Y[i] * k + oy; if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue; const r = rad(i); if (r < 1.4) c.rect(x - r, y - r, 2 * r, 2 * r); else { c.moveTo(x + r, y); c.arc(x, y, r, 0, 6.2832); } }
+        c.fill();
+      }
+    }
+  }
+  c.globalAlpha = 1;
+  // markers: inner ring for notes / tags / pins, ring for pinned nodes and search hits
+  const ids = new Set(); if (!ov) { for (const id in S.notes) if (S.notes[id]) ids.add(id); for (const id in S.tags) if (S.tags[id] && S.tags[id].length) ids.add(id); for (const p of S.pins) ids.add(String(p.n)); }
+  c.lineWidth = 1.3; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath();
+  ids.forEach(id => { const i = G.keyIdx.get('m' + id); if (i == null || !act[i]) return; const r = Math.max(1.5, rad(i) * 0.55); c.moveTo(X[i] * k + ox + r, Y[i] * k + oy); c.arc(X[i] * k + ox, Y[i] * k + oy, r, 0, 6.2832); }); c.stroke();
+  c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.5)';
+  if (k > 0.7 && !ov) { c.beginPath(); for (const key in GS.fixed) { const i = G.keyIdx.get(key); if (i != null && act[i]) { const r = rad(i) + 3; c.moveTo(X[i] * k + ox + r, Y[i] * k + oy); c.arc(X[i] * k + ox, Y[i] * k + oy, r, 0, 6.2832); } } c.stroke(); }
+  if (hasQ && G.qCount < 400 && !ov) { c.strokeStyle = '#fff'; c.beginPath(); for (let i = 0; i < n; i++) if (G.qm[i] && act[i]) { const r = rad(i) + 2; c.moveTo(X[i] * k + ox + r, Y[i] * k + oy); c.arc(X[i] * k + ox, Y[i] * k + oy, r, 0, 6.2832); } c.stroke(); }
+  const ring = (i, col, w) => { if (i == null || i < 0 || !act[i]) return; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(X[i] * k + ox, Y[i] * k + oy, rad(i) + 3.5, 0, 6.2832); c.stroke(); };
+  ring(sel, '#7cc4ff', 2.5); ring(hov, '#fff', 1.2);
+  // labels: pill labels with count badge for hubs (collision-avoided, most connected first), plain text for messages once zoomed in
+  const used = [], free = (x0, y0, x1, y1) => { for (const u of used) if (x0 < u[2] && x1 > u[0] && y0 < u[3] && y1 > u[1]) return false; used.push([x0, y0, x1, y1]); return true; };
+  const th = GS.disp.label; c.textAlign = 'center'; let drawn = 0;
+  const hubs = G.hub.filter(i => act[i] && !(dimming && isDim(i))).sort((a, b) => (G.hc[b] || G.deg[b]) - (G.hc[a] || G.deg[a]) || a - b), lim = Math.ceil(8 + 70 * k), pa = Math.min(1, 0.4 + k * 0.7);
+  const order = hov >= 0 && G.kind[hov] ? [hov].concat(hubs.filter(i => i !== hov)) : hubs;
+  c.font = '600 11px system-ui,sans-serif';
+  for (let j = 0; j < order.length && drawn < lim; j++) {
+    const i = order[j], x = X[i] * k + ox, y = Y[i] * k + oy; if (x < -80 || x > W + 80 || y < -30 || y > H + 30) continue; if (G.kind[i] === K_DAY && k < 1.2 && i !== hov) continue;
+    const txt = nodeLabel(i), cnt = G.hc[i] ? String(G.hc[i]) : '', tw = c.measureText(txt).width, bw = cnt ? c.measureText(cnt).width + 10 : 0, w = tw + 16 + bw, r = rad(i), x0 = x - w / 2, y0 = y + r + 5;
+    if (!free(x0, y0, x0 + w, y0 + 18) && i !== hov) continue;
+    c.globalAlpha = ap[i] * pa * intro; pillPath(c, x0, y0, w, 18); c.fillStyle = 'rgba(22,22,26,.82)'; c.fill(); c.strokeStyle = nodeCol(i); c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#ececf0'; c.textAlign = 'left'; c.fillText(txt, x0 + 8, y0 + 12.5);
+    if (cnt) { pillPath(c, x0 + 8 + tw + 5, y0 + 3, bw - 3, 12); c.fillStyle = nodeCol(i); c.fill(); c.fillStyle = '#16161a'; c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(cnt, x0 + 8 + tw + 5 + (bw - 3) / 2, y0 + 12); c.font = '600 11px system-ui,sans-serif'; }
+    drawn++;
+  }
+  c.globalAlpha = 1; c.font = '11px system-ui,sans-serif'; c.textAlign = 'center'; let md = 0;
+  for (let i = 0; i < n && md < 200; i++) {
+    if (G.kind[i] !== K_MSG || !act[i] || i === hov) continue; if (dimming && isDim(i)) continue;
+    const al = Math.min(1, (k * G.rr[i] * dsz / 4 - th) / 1.2) * (hasH ? 0.8 : 1) * ap[i]; if (al <= 0.04) continue;
+    const x = X[i] * k + ox, y = Y[i] * k + oy; if (x < -60 || x > W + 60 || y < -20 || y > H + 20) continue;
+    const txt = nodeLabel(i), tw = c.measureText(txt).width, r = rad(i); if (!free(x - tw / 2, y + r + 2, x + tw / 2, y + r + 14)) continue;
+    c.fillStyle = 'rgba(225,225,228,' + al.toFixed(2) + ')'; c.fillText(txt, x, y + r + 12); md++;
+  }
+  if (hasH && G.kind[hov] === K_MSG) { c.font = 'bold 12px system-ui,sans-serif'; const x = X[hov] * k + ox, y = Y[hov] * k + oy, r = rad(hov); c.fillStyle = '#fff'; c.fillText(nodeLabel(hov), x, y + r + 13); }
+  if (useLay) {          // compose: below layer, the animated selection links, above layer (same order as drawing directly)
+    gLay.overlay = t => { now = t; c = ctx; c.globalAlpha = 1; if (sel >= 0 && sel !== hov) hl(sel, true); };
+    gCacheGen = gGen; gBlit(gLay.lo); gLay.overlay(now); gBlit(gLay.ha, 'lighter'); gBlit(gLay.hi);
+  }
+  if (!ov && !hasH && !G.moving && !lite) gTakeSnap();
+  gStrip();
+}
+
+// ---- timeline scrubber (canvas under the graph): stacked weekly histogram, mood tint, draggable brush, play
+const SL = 50, SR = 12;
+let stripBins = null;
+function stripData(W) {
+  const nb = Math.max(20, Math.min(300, ((W - SL - SR) / 3) | 0)); if (stripBins && stripBins.nb === nb) return stripBins;
+  const me = new Float32Array(nb), ct = new Float32Array(nb), ms = new Float32Array(nb), mn = new Float32Array(nb);
+  for (let i = 0; i < N; i++) { const b = Math.min(nb - 1, ((ts[i] - tmin) / (tmax - tmin) * nb) | 0); (M.s[i] === 0 ? me : ct)[b]++; if (M.ms[i] != null) { ms[b] += M.ms[i]; mn[b]++; } }
+  let mx = 1; for (let b = 0; b < nb; b++) mx = Math.max(mx, me[b] + ct[b]);
+  return (stripBins = { nb, me, ct, ms, mn, mx });
+}
+function brush() {
+  const sp = tmax - tmin, a = GS.from ? Math.max(0, Math.min(1, (new Date(GS.from + 'T00:00:00').getTime() / 1000 - tmin) / sp)) : 0, b = GS.to ? Math.max(0, Math.min(1, (new Date(GS.to + 'T00:00:00').getTime() / 1000 + 86400 - tmin) / sp)) : 1;
+  return [a, Math.max(a + 0.002, b)];
+}
+function setBrush(a, b) {
+  const full = a <= 0.001 && b >= 0.999; GS.from = full ? '' : isoDay(tmin + a * (tmax - tmin)); GS.to = full ? '' : isoDay(tmin + b * (tmax - tmin) - 1);
+  const f = $('#gfrom'), t = $('#gto'); if (f) f.value = GS.from; if (t) t.value = GS.to; G.visDirty = true; persistSoon(); requestDraw();
+}
+function gStrip() {
+  const W = strip.clientWidth, H = strip.clientHeight, c = sctx; if (!W || !H) return; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = '#1b1b1d'; c.fillRect(0, 0, W, H);
+  const d = stripData(W), cw = W - SL - SR, bw = cw / d.nb, base = H - 20, top = 26, bh = base - top, [fa, fb] = brush();
+  for (let b = 0; b < d.nb; b++) {
+    const x = SL + b * bw, h0 = d.me[b] / d.mx * bh, h1 = d.ct[b] / d.mx * bh; c.fillStyle = SENDER_COL[0]; c.globalAlpha = 0.8; c.fillRect(x, base - h0, Math.max(1, bw - 0.6), h0); c.fillStyle = SENDER_COL[1]; c.fillRect(x, base - h0 - h1, Math.max(1, bw - 0.6), h1);
+    c.globalAlpha = 1; if (d.mn[b]) { c.fillStyle = MOOD_COL[moodIdx(d.ms[b] / d.mn[b])]; c.fillRect(x, base + 2, Math.max(1, bw - 0.6), 3); }
+  }
+  c.strokeStyle = '#3a3a40'; c.beginPath(); c.moveTo(SL, base + 0.5); c.lineTo(W - SR, base + 0.5); c.stroke();
+  c.fillStyle = '#8a8f98'; c.font = '10px system-ui,sans-serif'; c.textAlign = 'center'; for (const t of niceDateTicks(tmin, tmax, Math.max(2, cw / 90))) c.fillText(t.label, SL + (t.t - tmin) / (tmax - tmin) * cw, H - 5);
+  const x0 = SL + fa * cw, x1 = SL + fb * cw; c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(SL, top - 4, x0 - SL, base - top + 6); c.fillRect(x1, top - 4, W - SR - x1, base - top + 6);
+  c.strokeStyle = '#8f83e8'; c.lineWidth = 1.5; c.strokeRect(x0 + 0.5, top - 4.5, Math.max(1, x1 - x0), base - top + 7); c.fillStyle = '#8f83e8'; for (const x of [x0, x1]) { pillPath(c, x - 3, (top + base) / 2 - 11, 6, 22); c.fill(); }
+  if (play.cut != null) { const px = SL + (play.cut - tmin) / (tmax - tmin) * cw; c.fillStyle = '#ffd166'; c.fillRect(px - 1, top - 4, 2, base - top + 6); }
+  c.fillStyle = play.on ? '#8f83e8' : '#2f2f35'; c.beginPath(); c.arc(25, H / 2, 14, 0, 6.2832); c.fill(); c.strokeStyle = '#8f83e8'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#fff'; c.beginPath();
+  if (play.on) { c.rect(19, H / 2 - 6, 4, 12); c.rect(27, H / 2 - 6, 4, 12); } else { c.moveTo(21, H / 2 - 7); c.lineTo(31, H / 2); c.lineTo(21, H / 2 + 7); c.closePath(); } c.fill();
+  const ra = play.cut != null ? play.cut : tmin + fb * (tmax - tmin) - 1; c.fillStyle = '#c9c9d0'; c.font = '11px system-ui,sans-serif'; c.textAlign = 'left';
+  c.fillText(fmtD(tmin + fa * (tmax - tmin)) + ' – ' + fmtD(ra) + '  ·  ' + (G.nVis || 0).toLocaleString('de-DE') + ' Knoten' + (play.on ? '  ·  ▶ läuft' : ''), SL, 15);
+}
+let sdrag = null;
+function stripFrac(ev) { const r = strip.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left - SL) / (strip.clientWidth - SL - SR))); }
+function gStripDown(e) {
+  const x = e.offsetX, W = strip.clientWidth, cw = W - SL - SR;
+  if (Math.hypot(x - 25, e.offsetY - strip.clientHeight / 2) < 16) { togglePlay(); return; }
+  const [fa, fb] = brush(), x0 = SL + fa * cw, x1 = SL + fb * cw, f = stripFrac(e);
+  const mode = Math.abs(x - x0) < 7 ? 'l' : Math.abs(x - x1) < 7 ? 'r' : x > x0 && x < x1 && (fa > 0.001 || fb < 0.999) ? 'm' : 'n';
+  sdrag = { mode, f0: f, fa, fb }; if (mode === 'n') setBrush(f, f + 0.002);
+  const mv = ev => { const g = stripFrac(ev), d = g - sdrag.f0; let a = sdrag.fa, b = sdrag.fb;
+    if (sdrag.mode === 'n') { a = Math.min(sdrag.f0, g); b = Math.max(sdrag.f0, g, a + 0.004); } else if (sdrag.mode === 'l') a = Math.min(g, b - 0.004); else if (sdrag.mode === 'r') b = Math.max(g, a + 0.004); else { const w = b - a; a = Math.max(0, Math.min(1 - w, a + d)); b = a + w; }
+    setBrush(a, b); };
+  const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); sdrag = null; };
+  window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+}
+function togglePlay() {
+  if (play.on) { play.on = false; play.cut = null; G.visDirty = true; requestDraw(); return; }
+  const [fa] = brush(); play.cut = tmin + fa * (tmax - tmin); play.on = true; play.dur = G.n > 8000 ? 9000 : 14000; sim.fit = false; G.visDirty = true; wake(0.4); requestDraw();
+}
+strip.addEventListener('dblclick', () => { if (U.mode === 'graph') { setBrush(0, 1); play.on = false; play.cut = null; } });
+
+// ---- tooltip card (glass)
+let gtN = -1, gt = null;
+function gTip(n, px, py) {
+  if (!gt) return;
+  if (n < 0) { gt.style.display = 'none'; gtN = -1; return; }
+  if (gtN !== n) {
+    gtN = n; gt.textContent = ''; const i = G.ref[n];
+    if (G.kind[n] === K_MSG) { const s = M.ms[i], mi = moodIdx(s), t = effT[i] >= 0 ? D.topics[effT[i]] : null, th = t ? G.keyIdx.get('t' + t.id) : null;
+      put(gt, h('div', { class: 'tr' }, h('b', null, who(i)), h('span', { class: 'dim' }, fmt(ts[i]))), h('div', { class: 'tx' }, clip(M.text[i], 220)),
+        h('div', { class: 'tr' }, s != null ? h('span', { class: 'cp' }, h('i', { style: 'background:' + MOOD_COL[mi] }), MOOD_NAME[mi] + ' ' + s.toFixed(2)) : null, t ? h('span', { class: 'cp' }, h('i', { style: 'background:' + (th != null ? nodeCol(th) : '#8a8f98') }), topicLabel(t)) : null, CONN(i) ? h('span', { class: 'cp' }, CONN(i) + ' Verbindungen/Belege') : null)); }
+    else put(gt, h('div', { class: 'tr' }, h('b', null, nodeLabel(n)), h('span', { class: 'dim' }, ['', 'Thema', 'Song / Band', 'Befund', 'Zeitraum'][G.kind[n]])), h('div', { class: 'tr' }, h('span', { class: 'cp' }, (G.hc[n] || G.deg[n]) + (G.kind[n] === K_FIND ? ' Belege' : ' Nachrichten')), h('span', { class: 'cp' }, G.deg[n] + ' Verbindungen')), h('div', { class: 'tr dim' }, 'Doppelklick: Fokus'));
+  }
+  gt.style.display = 'block'; const w = gt.offsetWidth || 260, hh = gt.offsetHeight || 80; gt.style.left = Math.max(6, Math.min(px + 16, CW - w - 6)) + 'px'; gt.style.top = Math.max(6, Math.min(py + 16, CH - hh - 6)) + 'px';
+}
+
+// ---- interaction
+let gdrag = null, gpan = null;
+function gHit(px, py) {
+  const k = GV.k, n = G.n, sq = Math.sqrt(k); let best = -1, bd = Infinity;
+  for (let i = 0; i < n; i++) { if (!G.act[i] || G.ap[i] < 0.4) continue; const dx = G.X[i] * k + GV.x - px, dy = G.Y[i] * k + GV.y - py, r = Math.max(1, G.rr[i] * GS.disp.size * Math.min(2.2, Math.max(0.35, sq))) + 3, d = dx * dx + dy * dy; if (d < r * r && d - r * r < bd) { bd = d - r * r; best = i; } }
+  return best;
+}
+function gDown(e) { const n = gHit(e.offsetX, e.offsetY); if (n >= 0) gdrag = { n, x: e.offsetX, y: e.offsetY, moved: false }; else gpan = { x: e.offsetX, y: e.offsetY, gx: GV.x, gy: GV.y, moved: false }; cv.classList.add('drag'); }
+function gMove(e) {
+  const px = e.offsetX, py = e.offsetY;
+  if (gdrag) {
+    if (Math.abs(px - gdrag.x) + Math.abs(py - gdrag.y) > 3) gdrag.moved = true;
+    if (gdrag.moved) { const i = gdrag.n, x = (px - GV.x) / GV.k, y = (py - GV.y) / GV.k; G.fixed[i] = 1; G.FX[i] = G.X[i] = x; G.FY[i] = G.Y[i] = y; sim.target = 0.3; sim.fit = false; wake(0.3); gTip(-1); }
+    return;
+  }
+  if (gpan) { const dx = px - gpan.x, dy = py - gpan.y; if (Math.abs(dx) + Math.abs(dy) > 3) gpan.moved = true; if (gpan.moved) { GV.x = GT.x = gpan.gx + dx; GV.y = GT.y = gpan.gy + dy; sim.fit = false; sim.moved = true; camDraw(); } return; }
+  const n = gHit(px, py); gHover(n); gTip(n, px, py);
+}
+function gUp(e) {
+  cv.classList.remove('drag');
+  if (gdrag) {
+    const d = gdrag; gdrag = null; sim.target = 0;
+    if (d.moved) { GS.fixed[G.key[d.n]] = [Math.round(G.FX[d.n]), Math.round(G.FY[d.n])]; persistSoon(); } else gClick(d.n);
+  } else if (gpan) { const p = gpan; gpan = null; if (!p.moved && (U.sel >= 0 || U.gkey)) { U.sel = -1; U.gkey = ''; renderRight(); requestDraw(); } }
+}
+function gClick(n) {
+  const kd = G.kind[n]; U.tab = 'msg';
+  if (kd === K_MSG) { U.sel = G.ref[n]; U.gkey = ''; } else if (kd === K_FIND) { const a = ANCH[G.ref[n]]; U.gkey = ''; U.tab = 'find'; renderRight(); const el = document.getElementById(cardId(a.id)); if (el) el.scrollIntoView({ block: 'center' }); requestDraw(); return; } else U.gkey = G.key[n];
+  renderRight(); gGoto(n); requestDraw();
+}
+function gDbl(e) {
+  const n = gHit(e.offsetX, e.offsetY);
+  if (n < 0) return gFit(true);
+  if (G.fixed[n]) { G.fixed[n] = 0; delete GS.fixed[G.key[n]]; persistSoon(); wake(0.3); } else if (G.kind[n] && G.kind[n] !== K_FIND) gFocus(G.key[n]);
+}
+function gWheel(e) {
+  const f = Math.pow(1.0018, -e.deltaY), k0 = GT.k, k1 = Math.max(0.02, Math.min(12, k0 * f));
+  GT.x = e.offsetX - (e.offsetX - GT.x) * (k1 / k0); GT.y = e.offsetY - (e.offsetY - GT.y) * (k1 / k0); GT.k = k1; sim.fit = false; sim.moved = true; camDraw();
+}
+// focus mode: only the 2-hop neighbourhood of a hub, with a breadcrumb back
+function gFocus(key) {
+  if (key != null && !G.keyIdx.has(key)) return;
+  if (key == null) U.focus = []; else if (U.focus.includes(key)) U.focus = U.focus.slice(0, U.focus.indexOf(key) + 1); else U.focus.push(key);
+  applyVis(); gFocusBar(); sim.fit = true; sim.moved = false; wake(0.7);
+}
+function gFocusBar() {
+  const el = $('#gfocus'); if (!el) return; el.textContent = ''; el.style.display = U.focus.length ? 'flex' : 'none'; if (!U.focus.length) return;
+  put(el, h('button', { onclick: () => gFocus(null) }, '← Gesamtgraph'), U.focus.map((k, j) => { const n = G.keyIdx.get(k); const lab = n == null ? k : nodeLabel(n); return [h('span', { class: 'dim' }, '›'), j === U.focus.length - 1 ? h('b', null, lab) : h('button', { onclick: () => gFocus(k) }, lab)]; }), h('button', { title: 'Fokus beenden (Esc)', onclick: () => gFocus(null) }, '✕'));
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && U.mode === 'graph' && U.focus.length && !/input|textarea|select/i.test(e.target.tagName)) gFocus(null); });
+
+// ---- legend (bottom-left, collapsible)
+function gLegend() {
+  const el = $('#gl'); if (!el) return; el.textContent = '';
+  const body = h('div', { class: 'lb' });
+  if (GS.colorBy === 'groups') GS.groups.filter(g => g.q.trim()).forEach(g => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + g.c }), g.q)));
+  else if (GS.colorBy === 'mood') MOOD_NAME.forEach((nm, j) => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + MOOD_COL[j] }), nm)));
+  else if (GS.colorBy === 'sender') [['Ich', 0], [CONTACT, 1]].forEach(([nm, j]) => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + SENDER_COL[j] }), nm)));
+  else if (GS.colorBy === 'time') body.append(h('div', { class: 'lr' }, h('span', { class: 'grad' }), h('span', null, 'alt → neu')));
+  else liveTopics().forEach(k => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + topicColor(D.topics[k], k) }), topicLabel(D.topics[k]))));
+  body.append(h('div', { class: 'ls' }, 'Knoten'), h('div', { class: 'lr' }, h('i', { class: 'sm' }), 'Nachricht'), h('div', { class: 'lr' }, h('i', { class: 'lg' }), 'Thema, Song, Befund, Tag'), h('div', { class: 'lr' }, h('i', { class: 'ring' }), 'hat Notiz, Tag oder Anheftung'),
+    h('div', { class: 'lx' }, 'Größe = Verbindungen + Belege + Rückgriffe'));
+  put(el, h('button', { class: 'lh', onclick: () => { GS.legend = !GS.legend; persistSoon(); gLegend(); } }, (GS.legend ? '▾ ' : '▸ ') + 'Legende'), GS.legend ? body : null);
+}
+
+// ---- node panel (hub statistics) and insights tab
+const STOP = new Set('und der die das ist ich du nicht ein eine mit auf für von den dem des im in zu es so ja nein auch noch aber wir sie er wie was wenn dann doch mal nur schon bin hab habe hast war dass dich mich mir dir uns bei nach über oder wo da hier jetzt sind kann wird wurde sein ganz mehr sehr heute morgen dein mein ihr euch'.split(' '));
+function topWords(idx, k) { const m = new Map(); for (const i of idx) for (const w of lowerOf(i).split(/[^a-zäöüß]+/)) if (w.length > 3 && !STOP.has(w)) m.set(w, (m.get(w) || 0) + 1); return [...m].filter(e => e[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, k); }
+function memberStats(idx) {
+  const s = [0, 0], st = [0, 0], set = new Set(idx), bins = new Float32Array(12), bn = new Int32Array(12); let first = Infinity, last = -Infinity;
+  for (const i of idx) {
+    s[M.s[i]]++; first = Math.min(first, ts[i]); last = Math.max(last, ts[i]);
+    const b = Math.min(11, Math.floor((ts[i] - tmin) / (tmax - tmin) * 12)); if (M.ms[i] != null) { bins[b] += M.ms[i]; bn[b]++; }
+    const r = rk[i], p = r > 0 ? ord[r - 1] : -1; if (p < 0 || !set.has(p) || ts[i] - ts[p] > 3 * 3600) st[M.s[i]]++;
+  }
+  return { s, st, first, last, mood: Array.from(bins, (v, j) => (bn[j] ? v / bn[j] : null)), words: topWords(idx, 8) };
+}
+const shareBar = (a, label) => { const t = Math.max(1, a[0] + a[1]); return h('div', null, h('div', { class: 'small dim' }, label + ': Ich ' + Math.round(100 * a[0] / t) + ' % · ' + CONTACT + ' ' + Math.round(100 * a[1] / t) + ' %'), h('div', { class: 'bar' }, h('span', { style: 'width:' + (100 * a[0] / t) + '%;background:' + SENDER_COL[0] }), h('span', { style: 'width:' + (100 * a[1] / t) + '%;background:' + SENDER_COL[1] }))); };
+function panelNode() {
+  const n = G.keyIdx.get(U.gkey); if (n == null) { U.gkey = ''; return panelMsg(); }
+  const kd = G.kind[n], r = G.ref[n]; let idx = [];
+  if (kd === K_TOP) { for (let i = 0; i < N; i++) if (effT[i] === r) idx.push(i); } else if (kd === K_SONG) idx = TASTE[r].idx.slice(); else for (let i = 0; i < N; i++) if (Math.floor((ts[i] - tmin) / G.bucket) === r) idx.push(i);
+  idx.sort((a, b) => ts[a] - ts[b]);
+  const kname = ['Nachricht', 'Thema', 'Song / Band', 'Befund', G.bucket > 86400 ? 'Woche' : 'Tag'][kd], st = memberStats(idx);
+  put(right, h('div', { class: 'row' }, h('span', { class: 'chip' }, kname), h('span', { class: 'chip' }, idx.length + ' Nachrichten'), h('span', { class: 'chip' }, fmtD(st.first) + ' – ' + fmtD(st.last))),
+    kd === K_TOP ? h('input', { type: 'text', value: nodeLabel(n), title: 'Thema umbenennen', onchange: ev => { topicPatch(D.topics[r].id, { label: ev.target.value || D.topics[r].label }); gPanel(); gLegend(); requestDraw(); } }) : h('h3', null, nodeLabel(n)),
+    h('div', { class: 'row' }, h('button', { onclick: () => gFocus(G.key[n]) }, 'Fokus auf Umgebung'), G.fixed[n] ? h('button', { onclick: () => { G.fixed[n] = 0; delete GS.fixed[G.key[n]]; persistSoon(); wake(0.3); renderRight(); } }, 'Anheftung lösen') : null),
+    shareBar(st.s, 'Anteil der Nachrichten'), shareBar(st.st, 'Wer beginnt (nach > 3 h Pause oder Themenwechsel)'),
+    st.mood.filter(x => x != null).length > 1 ? sparkline(st.mood, 'Stimmung im Zeitverlauf (12 Abschnitte)') : null,
+    st.words.length ? h('div', { class: 'row' }, h('span', { class: 'small dim' }, 'Häufige Wörter'), st.words.map(([w, c]) => h('span', { class: 'chip' }, w + ' ' + c))) : null);
+  const top = idx.slice().sort((a, b) => CONN(b) - CONN(a)).filter(i => CONN(i) > 0).slice(0, 3);
+  if (top.length) put(right, h('h3', null, 'Am stärksten verbundene Nachrichten'), top.map(i => msgLine(i, false)));
+  if (kd === K_TOP) {
+    const lk = new Map(); D.edges.forEach(e => { const a = effT[e[0]], b = effT[e[1]]; if (a === b || a < 0 || b < 0) return; if (a === r) lk.set(b, (lk.get(b) || 0) + 1); else if (b === r) lk.set(a, (lk.get(a) || 0) + 1); });
+    const ls = [...lk].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (ls.length) put(right, h('h3', null, 'Verknüpfte Themen'), h('div', { class: 'row' }, ls.map(([t, c]) => h('button', { onclick: () => { const j = G.keyIdx.get('t' + D.topics[t].id); if (j != null) { U.gkey = G.key[j]; renderRight(); gGoto(j); requestDraw(); } } }, topicLabel(D.topics[t]) + ' · ' + c))));
+  }
+  put(right, h('h3', null, 'Nachrichten'), h('div', { class: 'hint' }, 'Klicke eine Nachricht, um sie mit ihrem Umfeld zu öffnen.')); idx.slice(0, 60).forEach(i => put(right, msgLine(i, false))); if (idx.length > 60) put(right, h('div', { class: 'hint' }, '… und ' + (idx.length - 60) + ' weitere'));
+}
+let INS = null;
+function computeIns() {
+  const part = new Map(); D.edges.forEach(e => { const a = e[0], b = e[1]; if (effT[a] < 0 || effT[b] < 0 || effT[a] === effT[b]) return; for (const [x, y] of [[a, b], [b, a]]) { if (!part.has(x)) part.set(x, new Set()); part.get(x).add(effT[y]); } });
+  const bridge = [...part].map(([i, s]) => [i, s.size]).sort((a, b) => b[1] - a[1] || CONN(b[0]) - CONN(a[0])).slice(0, 6);
+  const inc = new Int32Array(N); D.edges.forEach(e => { inc[e[1]]++; }); const most = []; for (let i = 0; i < N; i++) if (inc[i] > 0) most.push(i); most.sort((a, b) => inc[b] - inc[a] || a - b);
+  const jokes = new Map(); D.edges.forEach(e => { if (D.edgeKinds[e[2]] === 'joke') { const k = e[4] || 'Insider-Witz'; const o = jokes.get(k) || { c: 0, i: e[0] }; o.c++; jokes.set(k, o); } });
+  const phr = new Map(); for (let i = 0; i < N && N <= 30000; i++) { const w = lowerOf(i).split(/[^a-zäöüß]+/).filter(Boolean); for (let L = 3; L >= 2; L--) for (let j = 0; j + L <= w.length; j++) { const g = w.slice(j, j + L); if (g.every(x => STOP.has(x) || x.length < 3)) continue; const k = g.join(' '), o = phr.get(k); if (o) o.c++; else phr.set(k, { c: 1, i }); } }
+  const rep = [...phr].filter(([k, o]) => o.c >= 4).sort((a, b) => b[1].c - a[1].c || b[0].length - a[0].length); const phrases = []; for (const e of rep) { if (!phrases.some(p => p[0].includes(e[0]))) phrases.push(e); if (phrases.length >= 6) break; }
+  const gaps = []; for (let r = 1; r < N; r++) { const g = ts[ord[r]] - ts[ord[r - 1]]; if (g >= 12 * 3600) gaps.push([g, ord[r - 1], ord[r]]); } gaps.sort((a, b) => b[0] - a[0]);
+  const days = new Map(); for (let i = 0; i < N; i++) { const d = isoDay(ts[i]); days.set(d, (days.get(d) || 0) + 1); } const busy = [...days].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return (INS = { bridge, most: most.slice(0, 6).map(i => [i, inc[i]]), jokes: [...jokes].sort((a, b) => b[1].c - a[1].c).slice(0, 5), phrases, gaps: gaps.slice(0, 5), busy });
+}
+function insRow(i, head, sub) { return h('div', { class: 'msg', onclick: () => focusMsg(i) }, h('span', { class: 'meta' }, head), sub ? clip(sub, 110) : clip(M.text[i], 110)); }
+function panelIns() {
+  const I = INS || computeIns(), dur = s => (s >= 86400 ? Math.round(s / 86400 * 10) / 10 + ' Tage' : Math.round(s / 3600) + ' Std.');
+  put(right, h('div', { class: 'hint' }, 'Alles wird im Browser aus den Chat-Daten berechnet. Ein Klick fokussiert den Knoten im Graph.'));
+  if (I.bridge.length) put(right, h('h3', null, 'Brückennachrichten (verbinden Themen)'), I.bridge.map(([i, c]) => insRow(i, c + ' andere Themen · ' + fmt(ts[i]))));
+  if (I.most.length) put(right, h('h3', null, 'Am häufigsten aufgegriffen'), I.most.map(([i, c]) => insRow(i, c + '× aufgegriffen · ' + fmt(ts[i]))));
+  if (I.jokes.length) put(right, h('h3', null, 'Insider-Witze (Kanten)'), I.jokes.map(([k, o]) => insRow(o.i, o.c + '×', k)));
+  if (I.phrases.length) put(right, h('h3', null, 'Wiederkehrende Wendungen'), I.phrases.map(([k, o]) => insRow(o.i, o.c + '× „' + k + '“', M.text[o.i])));
+  if (I.gaps.length) put(right, h('h3', null, 'Stille Phasen und ihr Ende'), I.gaps.map(([g, a, b]) => insRow(b, dur(g) + ' Stille · bis ' + fmt(ts[b]) + ' (' + who(b) + ')')));
+  if (I.busy.length) put(right, h('h3', null, 'Lebhafteste Tage'), I.busy.map(([d, c]) => { const first = ord.find(i => isoDay(ts[i]) === d); return insRow(first, c + ' Nachrichten · ' + d.split('-').reverse().join('.')); }));
+  put(right, h('h3', null, 'Initiative und Antwortzeit je Absender')); panelStats(true);
+}
+
+// ---- floating panel (Filter / Gruppen / Darstellung / Kräfte / Themen)
+let gInfoEl;
+const withList = el => { el.setAttribute('list', 'gq'); return el; };
+function updateGInfo() { if (gInfoEl) gInfoEl.textContent = (G.nVis || 0).toLocaleString('de-DE') + ' von ' + G.n.toLocaleString('de-DE') + ' Knoten · ' + G.m.toLocaleString('de-DE') + ' Verbindungen' + (G.qOn ? ' · ' + G.qCount.toLocaleString('de-DE') + ' Treffer' : ''); }
+function gPanel() {
+  const box = $('#gp'); if (!box) return; box.textContent = ''; box.classList.toggle('min', GS.hidePanel);
+  const head = h('div', { class: 'gh' }, h('span', { class: 'gt' }, GS.hidePanel ? '' : 'Graph'), h('button', { title: 'Panel-Einstellungen zurücksetzen', onclick: () => { if (confirm('Gruppen, Filter, Darstellung und Kräfte auf Standard zurücksetzen? (Angeheftete Knoten bleiben.)')) { const fx = GS.fixed; GS = S.graph = Object.assign(GDEF(), { fixed: fx }); persist(); gBuild(); gPanel(); } } }, '↺'),
+    h('button', { title: GS.hidePanel ? 'Panel öffnen' : 'Panel schließen', onclick: () => { GS.hidePanel = !GS.hidePanel; persistSoon(); gPanel(); } }, GS.hidePanel ? '⚙' : '✕'));
+  box.append(head); if (GS.hidePanel) return;
+  const sec = (key, title, ...kids) => h('details', { open: !!GS.open[key], ontoggle: ev => { GS.open[key] = ev.target.open; persistSoon(); } }, h('summary', null, title), h('div', { class: 'gb' }, kids.flat(9)));
+  const tog = (label, get, set, disabled, tip) => h('label', { class: 'grow', title: tip || '' }, h('span', { class: 't' }, label), h('input', { type: 'checkbox', class: 'sw', checked: get(), disabled: !!disabled, onchange: ev => set(ev.target.checked) }));
+  const structural = () => { gBuild(); wake(0.6); persistSoon(); };
+  const visual = () => { G.visDirty = true; persistSoon(); requestDraw(); };
+  const onT = (key, label, dis, tip) => tog(label, () => GS.on[key], v => { GS.on[key] = v; structural(); }, dis, tip);
+  const slider = (label, obj, key, min, max, stp, cb, f) => { const val = h('span', { class: 'dim' }, (f || String)(obj[key])); return h('div', { class: 'grow gcol' }, h('div', { class: 'gl' }, h('span', null, label), val),
+    h('input', { type: 'range', min, max, step: stp, value: obj[key], oninput: ev => { obj[key] = +ev.target.value; val.textContent = (f || String)(obj[key]); cb(); persistSoon(); } })); };
+  gInfoEl = h('div', { class: 'gx' }); updateGInfo();
+  const search = h('input', { type: 'search', placeholder: 'Suche (hebt Treffer hervor)', value: GS.q, style: 'width:100%', oninput: ev => { GS.q = ev.target.value; gSearchSoon(); persistSoon(); } });
+  const dl = h('datalist', { id: 'gq' }, ['sender:ich', 'sender:gegenüber', 'mood:positiv', 'mood:negativ', 'mood:neutral', 'typ:thema', 'typ:befund', 'typ:song', 'typ:tag', 'text:', 'tag:', 'finding:'].concat(liveTopics().map(k => 'topic:' + topicLabel(D.topics[k]))).concat(D.findings.map(f => 'finding:' + f.id)).map(v => h('option', { value: v })));
+  const groups = h('div');
+  const drawGroups = () => { groups.textContent = ''; GS.groups.forEach((g, j) => groups.append(h('div', { class: 'gg' },
+    withList(h('input', { type: 'text', value: g.q, placeholder: 'z. B. sender:ich', onchange: ev => { g.q = ev.target.value; persistSoon(); gRecolor(); } })),
+    h('input', { type: 'color', class: 'gdot', value: g.c, title: 'Farbe', oninput: ev => { g.c = ev.target.value; persistSoon(); gRecolor(); } }),
+    h('button', { title: 'Gruppe entfernen', onclick: () => { GS.groups.splice(j, 1); persistSoon(); gRecolor(); drawGroups(); } }, '×')))); };
+  drawGroups();
+  const nextCol = ['#e5484d', '#e5c07b', '#6b73e0', '#4fb477', '#e58fd0', '#4fc6c6', '#f0a05a', '#9fc45a'];
+  const sdr = h('select', { onchange: ev => { GS.sender = ev.target.value; visual(); } }, h('option', { value: '' }, 'Alle Absender'), h('option', { value: '0', selected: GS.sender === '0' }, 'Ich'), h('option', { value: '1', selected: GS.sender === '1' }, CONTACT));
+  box.append(
+    sec('filter', 'Filter', search, gInfoEl,
+      onT('topics', 'Themen-Knoten'), onT('msgs', 'Nachrichten'), onT('songs', 'Songs/Bands', !TASTE.length, TASTE.length ? '' : 'Keine Songs oder Bands in diesen Daten'),
+      onT('findings', 'Befunde', !ANCH.length), onT('days', G.bucket > 86400 ? 'Wochen' : 'Tage'), onT('orphans', 'Waisen'), onT('chain', 'Antwort-Ketten'),
+      h('div', { class: 'grow' }, h('span', { class: 't' }, 'Von'), h('input', { type: 'date', id: 'gfrom', value: GS.from, onchange: ev => { GS.from = ev.target.value; visual(); } })),
+      h('div', { class: 'grow' }, h('span', { class: 't' }, 'Bis'), h('input', { type: 'date', id: 'gto', value: GS.to, onchange: ev => { GS.to = ev.target.value; visual(); } })), h('div', { class: 'grow' }, sdr),
+      D.edgeKinds.length ? h('div', { class: 'gx' }, 'Verbindungen') : null,
+      D.edgeKinds.map(k => tog(KIND_LABEL[k] || k, () => kindOn(k), v => { GS.kinds[k] = v; structural(); }))),
+    sec('groups', 'Gruppen', groups, dl, h('button', { class: 'newg', onclick: () => { GS.groups.push({ q: '', c: nextCol[GS.groups.length % nextCol.length] }); persistSoon(); drawGroups(); const ins = groups.querySelectorAll('input[type=text]'); if (ins.length) ins[ins.length - 1].focus(); } }, 'Neue Gruppe'),
+      h('div', { class: 'gx' }, 'Abfragen: sender:ich, sender:gegenüber, topic:<Name>, mood:positiv|negativ|neutral, text:<Wort>, tag:<Tag>, finding:<Id>, typ:thema|befund|song')),
+    sec('disp', 'Darstellung', slider('Knotengröße', GS.disp, 'size', 0.4, 3, 0.1, requestDraw), slider('Linkdicke', GS.disp, 'link', 0.3, 4, 0.1, requestDraw),
+      slider('Beschriftung ab Zoom', GS.disp, 'label', 0, 6, 0.1, requestDraw, v => (v <= 0 ? 'immer' : String(v))),
+      tog('Pfeile', () => GS.disp.arrows, v => { GS.disp.arrows = v; persistSoon(); requestDraw(); }), tog('Animieren', () => GS.disp.animate, v => { GS.disp.animate = v; persistSoon(); wake(0.1); })),
+    sec('force', 'Kräfte', slider('Zentrierung', GS.force, 'center', 0, 1, 0.01, () => wake(0.5)), slider('Abstoßung', GS.force, 'repel', 0, 300, 1, () => wake(0.5)),
+      slider('Verbindungskraft', GS.force, 'link', 0, 1, 0.01, () => wake(0.5)), slider('Verbindungslänge', GS.force, 'dist', 5, 200, 1, () => wake(0.5))),
+    sec('topics', 'Themen', topicList()));
+  gLegend();
+}
+const gSearchSoon = debounce(gSearch, 120);
+function gColorBy(v) { GS.colorBy = v; persistSoon(); gRecolor(); build_ui_top(); }
+function gColorSel() { return h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Farbe'), h('select', { onchange: ev => gColorBy(ev.target.value) }, [['groups', 'Gruppen'], ['mood', 'Stimmung'], ['sender', 'Absender'], ['time', 'Zeit (alt → neu)'], ['topic', 'Thema']].map(([k, l]) => h('option', { value: k, selected: GS.colorBy === k }, l)))); }
+function gToLayout() { // morph: start the layout animation from where the graph nodes are
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const L = [];
+  for (let i = 0; i < G.n; i++) if (G.act[i] && G.kind[i] === K_MSG) { L.push(i); x0 = Math.min(x0, G.X[i]); x1 = Math.max(x1, G.X[i]); y0 = Math.min(y0, G.Y[i]); y1 = Math.max(y1, G.Y[i]); }
+  for (const i of L) { cx[G.ref[i]] = (G.X[i] - x0) / (x1 - x0 || 1); cy[G.ref[i]] = (G.Y[i] - y0) / (y1 - y0 || 1); }
+}
+
+// ---------------------------------------------------------------- start
+document.addEventListener('keydown', e => { if (/input|textarea|select/i.test(e.target.tagName)) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) requestDraw(); });
+const gtEl = h('div', { id: 'gtip' }); stage.append(h('div', { id: 'gp' }), gtEl, h('div', { id: 'gl' }), h('div', { id: 'gfocus' })); gt = gtEl;
+recomputeTopics(); build_ui_top(); buildLeft(); resize(); view.kx = PW; view.ky = PH;
+targets(); cx.set(tx); cy.set(ty); rebuild(); renderRight();
+$('#main').classList.toggle('g', U.mode === 'graph'); resize(); GV.x = GT.x = CW / 2; GV.y = GT.y = CH / 2;
+gBuild(); gPanel(); requestDraw();
+window.__explorer = { N, get nvis() { return nVis; }, setMode, select: focusMsg, get F() { return U.f; }, recompute: rebuild, get S() { return S; }, stateJson, MODES: ['graph', 'time', 'week', 'mood', 'topic', 'sender', 'length'],
+  graph: { get nodes() { return G.n; }, get links() { return G.m; }, get alpha() { return sim.alpha; }, get running() { return sim.running; }, get ticks() { return sim.ticks; }, get hover() { return U.ghover; }, get groups() { return GS.groups; }, get forces() { return GS.force; }, get view() { return GV; }, get fixed() { return Object.keys(GS.fixed).length; }, tick: gTick, draw: () => gDraw(), motion: (moving, lite) => { G.moving = !!moving; G.lite = !!lite; }, fit: () => { gIntro = 1; gFit(false); }, step: now => gStep(now), hit: gHit, get fx() { return G.fx; }, get vis() { return G.nVis; }, get brush() { return brush(); }, setBrush, togglePlay, get playing() { return play.on; }, focus: gFocus, get focusPath() { return U.focus.slice(); }, ins: () => INS || computeIns(), get tp() { return TPL.length; }, colorBy: gColorBy, ap: i => G.ap[i], vt: i => G.vt[i], pos: i => [G.X[i], G.Y[i]], kind: i => G.kind[i], index: k => G.keyIdx.get(k), hov: gHover } };
+})();
+</script>
+</body>
+</html>

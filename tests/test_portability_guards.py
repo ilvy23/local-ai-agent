@@ -123,7 +123,7 @@ def test_coverage_gate_skips_without_coverage(monkeypatch):
 def test_lint_skips_without_ruff(monkeypatch, tmp_path):
     from agent.coding.verify import checks
     import shutil
-    monkeypatch.setattr(shutil, "which", lambda n: None)
+    monkeypatch.setattr(shutil, "which", lambda n, **k: None)
     res = checks.check_lint(tmp_path)
     assert res.ok and "ruff not installed" in res.note
 

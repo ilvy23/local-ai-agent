@@ -48,7 +48,7 @@ def command(root: Path, prompts: Path, hours: float) -> list[str]:
 def test_command() -> list[str]:
     """pytest is not part of the nightage tool environment: borrow one (uv) when there is uv, else the interpreter that runs this."""
     if shutil.which("uv"):
-        return ["uv", "run", "--no-project", "--with", "pytest", "python3", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+        return ["uv", "run", "--no-project", "--with", "pytest", "python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     return [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
 
 

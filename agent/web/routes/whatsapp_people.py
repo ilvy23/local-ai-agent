@@ -1,9 +1,8 @@
-"""WhatsApp GUI: people and chats -> summaries, profiles, deep analysis, vibe, health, red flags, queue, self-reflection.
+"""WhatsApp GUI: people and chats -> summaries, profiles, deep analysis, vibe, queue.
 
-Mirrors `agent wa summarize|profile|speech-profile|vibe|health|repair|redflags|predict|me|queue|summaries|profiles|
-forget-summary|forget-profile`. The model work is a job (see whatsapp_core). The big-model actions (deep profile, red flags,
-predict) need `confirm: true` on the server as well as in the dialog. Nothing here sends anything: `repair` and `predict`
-produce text for you to read.
+Mirrors `agent wa summarize|profile|speech-profile|vibe|queue|summaries|profiles|forget-summary|forget-profile`. The model work
+is a job (see whatsapp_core). The big-model action (deep profile) needs `confirm: true` on the server as well as in the dialog.
+Nothing here sends anything.
 """
 
 from __future__ import annotations
@@ -19,10 +18,9 @@ from agent.web.routes import whatsapp_core as core
 
 router = APIRouter(prefix="/api/wa", tags=["whatsapp"])
 
-PERSON_ONLY = {"profile", "deep", "speech", "health", "repair", "redflags", "predict"}
-NEEDS_CONFIRM = {"deep", "redflags", "predict"}
-LABELS = {"profile": "Profile", "deep": "Deep analysis", "summary": "Chat summary", "speech": "Speech profile", "vibe": "Vibe check",
-          "health": "Friendship health", "repair": "Repair suggestions", "redflags": "Red-flag scan", "predict": "Predict reaction"}
+PERSON_ONLY = {"profile", "deep", "speech"}
+NEEDS_CONFIRM = {"deep"}
+LABELS = {"profile": "Profile", "deep": "Deep analysis", "summary": "Chat summary", "speech": "Speech profile", "vibe": "Vibe check"}
 
 
 def _set(config: dict[str, Any], sql: str) -> set[str]:
@@ -73,7 +71,7 @@ class AnalysisIn(BaseModel):
     action: str
     depth: int | None = Field(None, ge=1, le=3000)
     effort: str = Field("medium", pattern="^(low|medium|high|max)$")
-    text: str = Field("", max_length=2000)             # predict: the draft to judge; vibe: "as if they had just sent"
+    text: str = Field("", max_length=2000)             # vibe: "as if they had just sent"
     confirm: bool = False
 
 
@@ -95,14 +93,6 @@ def _analysis(config: dict[str, Any], client: Any, jid: str, a: AnalysisIn):
                 text = core.mod("summarize").summarize_chat(store, client, config, jid, depth=depth)
             elif a.action == "speech":
                 text = core.mod("speech").build_speech_profile(store, client, config, jid)
-            elif a.action == "health":
-                text = core.mod("health").friendship_health(store, client, config, jid, depth=depth)
-            elif a.action == "repair":
-                text = core.mod("health").repair(store, client, config, jid, depth=depth)
-            elif a.action == "redflags":
-                text = core.mod("unrestricted").redflags(store, client, config, jid, depth=depth)
-            elif a.action == "predict":
-                text = core.mod("unrestricted").predict_reaction(store, client, config, jid, a.text, depth=depth)
             else:                                                       # vibe
                 V = core.mod("vibe")
                 v = V.read_vibe(store, client, config, jid, a.text or None)
@@ -125,8 +115,6 @@ def run_analysis(jid: str, body: AnalysisIn, config=Depends(get_config), client=
         raise HTTPException(400, "That works on one person, not on a group. Use the chat summary for groups.")
     if body.action in NEEDS_CONFIRM and not body.confirm:
         raise HTTPException(400, "This runs the big model on the chat. Confirm it first.")
-    if body.action == "predict" and not body.text.strip():
-        raise HTTPException(400, "Enter the draft message to judge.")
     if body.action in ("profile", "deep", "summary") and body.depth and body.depth > (3000 if body.action == "summary" else 1000):
         raise HTTPException(400, "Depth is too large for this action.")
     return core.start_job(body.action, LABELS[body.action], _analysis(config, client, jid, body), target=jid).view()
@@ -228,32 +216,3 @@ def queue_drain(body: DrainIn, config=Depends(get_config), client=Depends(deps.g
             return core.mod("queue").drain(store, client, config, effort=body.effort, force=body.force, log=lambda m: job.say("queue: working"))
 
     return core.start_job("drain", "Deep-analysis queue", work).view()
-
-
-# ------------------------------------------------------------------------------------------------ self-reflection
-
-
-class ReflectIn(BaseModel):
-    chat: str | None = None
-    depth: int | None = Field(None, ge=1, le=2500)
-
-
-@router.post("/reflect")
-def reflect(body: ReflectIn, config=Depends(get_config), client=Depends(deps.get_client)) -> dict[str, Any]:
-    """How you show up in your chats (`agent wa me`). The result is journalled by the plugin like the CLI does."""
-    core.require()
-    core.wa_config(config)
-    if body.chat:
-        core.safe_jid(body.chat)
-
-    def work(job: core.Job) -> dict[str, Any]:
-        R = core.mod("reflect")
-        job.say("reflecting")
-        with core.open_store(config) as store:
-            out = R.reflect_self(store, client, config, chat_jid=body.chat, depth=body.depth)
-        if not out:
-            raise RuntimeError("Not enough of your own messages yet.")
-        R.save_reflection(config, core.chat_name(config, body.chat) if body.chat else "global", out)
-        return {"text": out}
-
-    return core.start_job("reflect", "Self-reflection", work, target=body.chat or "").view()

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from agent import osport
 from agent.night import reap
 
 
@@ -37,9 +38,9 @@ class Outcome:
 
 
 def _stop(proc: subprocess.Popen, sleep: Callable[[float], None]) -> None:
-    for sig, wait in ((signal.SIGTERM, 20), (signal.SIGKILL, 5)):
+    for sig, wait in ((signal.SIGTERM, 20), (getattr(signal, "SIGKILL", signal.SIGTERM), 5)):
         try:
-            os.killpg(proc.pid, sig)
+            osport.kill_group(proc.pid, sig)
         except (ProcessLookupError, PermissionError):
             return
         for _ in range(wait):
@@ -114,6 +115,8 @@ def _reap(pid: int, sleep: Callable[[float], None]) -> list[str]:
 
 def real_session(pid: int) -> bool:
     """Only a real session is reaped: a fake pid in a test, or a pid that is not its own session leader, is left alone."""
+    if osport.is_windows():                    # no sessions (os.getsid) and no /proc there: nothing to reap
+        return False
     try:
         return os.getsid(pid) == pid
     except OSError:

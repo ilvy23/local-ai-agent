@@ -18,6 +18,8 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from agent import osport
+
 FORBIDDEN = frozenset({"sudo", "su", "doas", "pkexec", "sh", "bash", "zsh", "dash", "env", "xargs", "eval", "systemctl", "rm"})
 _MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,100}$")
 _MODES = frozenset({"600", "700", "u+rw", "u+rwx", "u+w", "u+r", "u+x", "0600", "0700"})
@@ -96,6 +98,8 @@ def pull_model(name: str) -> tuple[str, Callable[[], str]]:
 
 
 def chmod_path(mode: str, path: Path, *, home: Path | None = None, extra_roots: tuple[Path, ...] = ()) -> tuple[str, Callable[[], str]]:
+    if osport.is_windows():                        # no chmod program and no POSIX modes: offer no fix rather than a broken one
+        raise FixRefused("file modes do not apply on Windows")
     return user_command(["chmod", mode, str(path)], timeout=10.0, home=home, extra_roots=extra_roots)
 
 

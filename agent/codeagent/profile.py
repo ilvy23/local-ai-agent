@@ -19,6 +19,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from agent import osport
 from agent.codeagent import edits
 
 
@@ -71,11 +72,17 @@ _PROBE = ("import sys, os, sysconfig\nprint(sys.version.split()[0])\n"
 
 
 @functools.lru_cache(maxsize=1)
+def system_python() -> str:
+    """The command name of the system python for the user's project: `python3`; on Windows (usually no python3.exe) `python` unless a python3 is on PATH."""
+    return "python3" if not osport.is_windows() or shutil.which("python3") else "python"
+
+
+@functools.lru_cache(maxsize=1)
 def probe_python() -> dict:
     """What the system python can do: version, is pytest importable, is uv there, is its site-packages read-only. (Cached for the process.)"""
     info = {"version": "", "pytest": False, "uv": bool(shutil.which("uv")), "readonly": False}
     try:
-        r = subprocess.run(["python3", "-c", _PROBE], capture_output=True, text=True, timeout=8)
+        r = subprocess.run([system_python(), "-c", _PROBE], capture_output=True, text=True, timeout=8)
         out = r.stdout.split()
         if out:
             info["version"] = out[0]
@@ -90,8 +97,8 @@ def pytest_command() -> str:
     """How to run pytest HERE: directly when importable, else through uv (installing into the system python is not an option)."""
     info = probe_python()
     if info["pytest"] or not info["uv"]:
-        return "python3 -m pytest -q -x"
-    return "uv run --no-project --with pytest python3 -m pytest -q -x"
+        return f"{system_python()} -m pytest -q -x"
+    return f"uv run --no-project --with pytest {system_python()} -m pytest -q -x"
 
 
 def _venv_python(root: Path) -> Path | None:
@@ -129,9 +136,10 @@ def project_pytest_command(root: Path) -> str | None:
 def ruff_command(root: Path) -> str | None:
     """How to call ruff in this project, or None when it is nowhere: the project's venv, PATH, or the uv project's own ruff."""
     for name in (".venv", "venv"):
-        cand = root / name / "bin" / "ruff"
-        if cand.exists():
-            return shlex.quote(os.path.relpath(cand, root))
+        for rel in ("bin/ruff", "Scripts/ruff.exe"):
+            cand = root / name / rel
+            if cand.exists():
+                return shlex.quote(os.path.relpath(cand, root))
     if shutil.which("ruff"):
         return "ruff"
     lock = root / "uv.lock"
@@ -195,10 +203,10 @@ def detect(root: Path | str, override_test: str | None = None) -> Profile:
             prof.test_cmd = project_pytest_command(root) or pytest_command()
         elif has_tests:
             prof.test_cmd = project_pytest_command(root) or (
-                "python3 -m unittest discover -q" if not probe_python()["pytest"] and not probe_python()["uv"] else pytest_command())
+                f"{system_python()} -m unittest discover -q" if not probe_python()["pytest"] and not probe_python()["uv"] else pytest_command())
         mains = [p.name for p in py if p.name in ("main.py", "app.py", "__main__.py", "game.py", "cli.py")]
         if mains:
-            prof.run_hint = f"python3 {mains[0]}"
+            prof.run_hint = f"{system_python()} {mains[0]}"
         ruff_configured = "ruff" in json.dumps(data.get("tool", {}))
         prof.ruff = ruff_command(root) if (ruff_configured or shutil.which("ruff")) else None
         if prof.ruff:
@@ -301,7 +309,7 @@ def check_commands(prof: Profile, edited: list[str], check_cmd: str | None = Non
     py = [e for e in edited if e.endswith(".py")]
     if py:
         quoted = " ".join(shlex.quote(p) for p in py[:40])           # any file name, quotes and unicode included
-        cmds.append(f"python3 -m py_compile {quoted}")
+        cmds.append(f"{system_python()} -m py_compile {quoted}")
     if prof.lint_cmd and py and "ruff" in prof.lint_cmd:
         cmds.append(f"{prof.ruff or 'ruff'} check --select E9,F63,F7,F82,F821,F822,F823 {quoted}")
     cmds += _syntax_commands(edited, check_cmd)

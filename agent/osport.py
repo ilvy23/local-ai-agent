@@ -120,6 +120,34 @@ def kill_group(pid: int, sig: int | None = None) -> None:
     os.killpg(pid, sig if sig is not None else signal.SIGKILL)
 
 
+def pid_alive(pid: int) -> bool:
+    """True while process `pid` exists. POSIX: `os.kill(pid, 0)` (a pid owned by another user counts as alive). Windows: never
+    os.kill - there any signal but CTRL_C/CTRL_BREAK is TerminateProcess, so the probe would kill it; ask OpenProcess instead."""
+    if pid <= 0:                                                  # 0 / negative address process groups, never one process
+        return False
+    if is_windows():
+        import ctypes
+
+        k32 = ctypes.windll.kernel32                              # type: ignore[attr-defined]
+        handle = k32.OpenProcess(0x1000, False, int(pid))         # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            return bool(k32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259     # STILL_ACTIVE
+        finally:
+            k32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
 def term_signal() -> int:
     """SIGTERM exists on Windows too (os.kill with it terminates the process)."""
     return int(signal.SIGTERM)

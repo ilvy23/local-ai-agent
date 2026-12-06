@@ -279,6 +279,7 @@ def test_background_think_off_only_for_clean_models():
 
     assert llm.supports_think_off("qwen3.8:27b-text")
     assert llm.supports_think_off("qwen3.5:9b")
+    assert llm.supports_think_off("qwen4:35b-a3b-ud-q3")
     assert not llm.supports_think_off("qwen3:4b")
     assert not llm.supports_think_off("gemma2:9b")
 

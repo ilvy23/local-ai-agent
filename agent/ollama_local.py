@@ -119,15 +119,7 @@ def probe(url: str, timeout: float = 1.5) -> str | None:
 
 
 def _alive(pid: int) -> bool:
-    if pid <= 0:
-        return False
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except OSError:
+    if not osport.pid_alive(pid):
         return False
     try:                                   # a zombie (exited, not yet reaped) is not alive
         with open(f"/proc/{pid}/stat") as fh:

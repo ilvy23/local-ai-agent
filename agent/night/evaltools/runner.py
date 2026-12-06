@@ -14,6 +14,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from agent import osport
+
 SKIP_DIRS = {".git", ".night", ".scratch", "__pycache__", "node_modules", ".venv", "venv"}
 MAX_COPY_FILE = 5 * 1024 * 1024
 CLEAN_EXIT = {0, 1, 130}
@@ -75,7 +77,7 @@ def run(argv, cwd, stdin="", timeout=20, env=None, shell=False):
     except subprocess.TimeoutExpired:
         timed_out = True
         try:
-            os.killpg(p.pid, signal.SIGKILL)
+            osport.kill_group(p.pid, getattr(signal, "SIGKILL", None))
         except OSError:
             pass
         out, _ = p.communicate()

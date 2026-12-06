@@ -60,10 +60,10 @@ def test_public_surface_survives_private_module_absent(monkeypatch):
                        "search", "merge-lids", "reply", "auto", "alias", "brief", "plans"):
         assert must_have in names, f"public command {must_have!r} missing when private module absent"
 
-    # Private: profiles, deep analysis, digest/nudges, persona, self-reflection must NOT appear.
-    for must_not_have in ("profile", "profiles", "summarize", "summaries", "digest", "nudges",
-                          "health", "vibe", "redflags", "predict", "persona", "clone", "clones",
-                          "clone-start", "clone-rename", "queue", "me", "repair", "speech-profile",
+    # Private: profiles, deep analysis, digest, persona must NOT appear.
+    for must_not_have in ("profile", "profiles", "summarize", "summaries", "digest",
+                          "vibe", "persona", "clone", "clones",
+                          "clone-start", "clone-rename", "queue", "speech-profile",
                           "watch", "refresh", "day-summary", "weekly-summary", "day-log", "moments",
                           "forget-summary", "forget-profile"):
         assert must_not_have not in names, f"private command {must_not_have!r} leaked without the private module"
@@ -83,8 +83,8 @@ def test_private_surface_attaches_when_module_present(monkeypatch):
     # Everything public is still there...
     assert {"status", "sync", "reply", "auto", "search"} <= names
     # ...and now the private commands/sub-apps are reachable through the same wa_app.
-    for must_have in ("profile", "digest", "health", "vibe", "redflags", "predict",
-                      "persona", "clone", "queue", "me", "watch", "refresh"):
+    for must_have in ("profile", "digest", "vibe",
+                      "persona", "clone", "queue", "watch", "refresh"):
         assert must_have in names, f"private command {must_have!r} missing although the module imported fine"
 
 

@@ -1,11 +1,16 @@
 <div align="center">
 
+<img src="docs/media/moon.jpg" width="220" alt="A thin crescent moon and one star in a black night sky">
+
 # Nightage
 
 **A local AI agent that lives in your terminal.**
 
 It chats, remembers, searches the web, and writes code — all against your own
 [Ollama](https://ollama.com). No account, no API key, nothing phoning home.
+
+> **Runs on Ollama only (for now).** Every model call goes to a local Ollama server; other backends
+> (llama.cpp server, LM Studio, vLLM, cloud APIs) are not supported yet.
 
 [![CI](https://github.com/ilvy23/local-ai-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/ilvy23/local-ai-agent/actions/workflows/ci.yml)
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-39ff14)
@@ -17,9 +22,9 @@ It chats, remembers, searches the web, and writes code — all against your own
 
 <div align="center">
 
-<img src="docs/media/demo.gif" alt="Nightage in the terminal: a prompt, a queued follow-up, an approval, a diff" width="760">
+<img src="docs/media/demo.gif" alt="Nightage in the terminal: a task, its plan and sources, a diff, an approval, the test run and the summary" width="760">
 
-<sub>A scripted demo run: the input stays active while the agent works, follow-ups are queued, every tool call and diff is visible, risky commands wait for your typed answer.</sub>
+<sub>`nightage demo` (a scripted fake model, no Ollama needed): plan, sources, every tool call and diff visible, risky commands wait for your typed answer, tests run before it says done.</sub>
 
 | Start screen | Everything visible | On a phone-sized terminal |
 |:--:|:--:|:--:|
@@ -64,15 +69,19 @@ remember all sorts of junk. That took a while to fix.)
 **Writes and fixes code.** Give it a goal — `nightage code "build a CLI word-counter
 with tests"` — and it writes the files, runs them in a throwaway git worktree, and
 loops until the tests pass. You watch it type in real time. Point it at a failing
-test instead (`-f`) and it debugs the code. It can't fake success: every change
-runs a real ladder (syntax → lint → tests), it isn't allowed to edit the tests to
-cheat, and a reviewer pass rejects gamed diffs. Honest limit — a 7B is genuinely
+test instead (`-f`) and it debugs the code. It can't fake success: it is only done
+when the project's own check passes (tests, or a syntax check when there are none) and every
+item of its plan is confirmed. The classic loop (`--classic`) is stricter still: a ladder of
+syntax → lint → tests, the tests are read-only, and a reviewer pass rejects gamed diffs. Honest limit — a 7B is genuinely
 good at focused builds and fixes; a whole complex app in one shot is past its edge,
 so swap in a bigger model (`nightage code-model`) when you want more.
 
 **Searches the web when you ask.** Put `/web` at the end of a message and it goes
 and looks. You watch it visit each site in real time, and it answers with the
-sources. No API key — it scrapes DuckDuckGo.
+sources. No API key — it scrapes DuckDuckGo. Honest limit: DuckDuckGo sometimes
+answers with a bot check for a while (more often behind VPNs and shared IPs); then
+nightage says so instead of guessing. For reliable search point it at your own
+[SearXNG](https://docs.searxng.org) (`AGENT_SEARXNG_URL`) or set `BRAVE_API_KEY`.
 
 **Sharpens & anonymises your prompts.** A local prompt studio (`nightage prompt`):
 **improve** a rough prompt, turn it into a full structured **plan** prompt, or
@@ -95,11 +104,49 @@ unrecognisable, in a different domain — while keeping the real requirements.
 stuff runs, anything risky asks first, and genuinely dangerous things are refused
 outright. Every single thing it runs is written to an audit log you can read.
 
-**Gets out of the way when you game.** Background work checks the GPU and pauses
-if you're playing something.
+**Gets out of the way when you game.** Background work (memory, deep analysis jobs)
+pauses while a game runs (Linux: Steam/Proton/Wine/gamescope processes) or the GPU is busy
+(NVIDIA via `nvidia-smi`, AMD via the kernel's `gpu_busy_percent`).
 
 Run `nightage` for the home screen if you don't want to memorise commands, and
 `nightage panel` for a live status panel of the machine and models.
+
+## WhatsApp (optional plugin)
+
+An optional plugin connects nightage to **your own** WhatsApp account as a linked device and keeps everything
+on your machine. It lives in [`plugins/whatsapp`](plugins/whatsapp) and is not installed by default.
+
+> **Read this first.** The bridge uses [Baileys](https://github.com/WhiskeySockets/Baileys), an *unofficial*
+> WhatsApp Web client. Unofficial clients are against WhatsApp's terms; your account can be restricted or banned.
+> Use it at your own risk, ideally not on a number you cannot afford to lose. Your chats are other people's
+> messages too: keep them on your machine and only analyse or imitate people who agreed to it.
+
+What it does:
+- **Sync and search** your chats locally (keyword and by meaning), summaries per chat, a daily digest and a day log.
+- **Reply drafts in your own voice**, per chat: it learns how *you* write to *that* person (style profile), reads
+  the vibe of the last message (irony, sarcasm, mood) and writes a draft. **Nothing is sent** unless you turn sending
+  on explicitly (two separate switches, see below).
+- **Today's plans**: text your plans to yourself in WhatsApp ("message yourself"), e.g. `kino um 20 uhr`. Drafts
+  use them to answer "when are you free?" or to decline a clashing invite, and never invent plans that are not there.
+- **Auto-reply with guard rails**: modes `off`, `draft` (only drafts), `shadow` (a test day: drafts exactly like the
+  real thing and compares them with what you really answered in the evening, nothing is ever sent) and `auto`
+  (allow-listed contacts only, rate limits, quiet hours, a sensitive-topic gate that holds drafts for you, never groups).
+- **Persona simulation**: chat with a simulation of how a contact writes, built from their messages, clearly labelled
+  SIMULATION. Optionally fine-tune a small model on one contact with [Unsloth](https://github.com/unslothai/unsloth)
+  (needs a GPU that PyTorch can use; the trained clone also runs on the CPU). Only clone people who agreed.
+
+Install (Node.js 20+ for the bridge):
+
+```bash
+mkdir -p ~/.config/agent/plugins && cp -r plugins/whatsapp ~/.config/agent/plugins/   # Windows: %APPDATA%\agent\plugins
+cd ~/.config/agent/plugins/whatsapp/bridge && npm install
+nightage wa bridge      # starts the bridge; the first run shows a QR code: WhatsApp > Linked devices > Link a device
+nightage wa sync        # (in a second terminal) pull your chats into the local database
+```
+
+Sending stays off until **both** `WA_SENDING_ENABLED=1` (bridge) and `AGENT_WA_ALLOW_SEND=1` (nightage) are set.
+For the persona fine-tune: `nightage wa clone-setup` once (creates a separate Python environment with Unsloth and
+PyTorch, a few GB), then `nightage wa clone <contact>`.
 
 ## Install
 
@@ -215,7 +262,8 @@ folder and may only touch paths inside it - a guard rail against model slips, no
 **One-line prompts.** Questions look like `Run this? edit rps/game.py +3 -1 [y/n]`; the code itself is never
 dumped. After every prompt a summary lists the files created or edited with `+added -removed`.
 
-**Context that doesn't run out.** The window is 65k tokens. At 50% fill old tool output and old file contents
+**Context that doesn't run out.** The chat window is 95k tokens by default (smaller if the model or your VRAM
+allows less). At 50% fill old tool output and old file contents
 become one-line stubs; at 70% the middle of the run is folded into a structured work log (done / state /
 decisions / open / pitfalls plus an exact tool log) while the task and the last six messages stay verbatim.
 The status line shows `compacting. .. ...`, and `Coding. .. ...` / `editing. .. ... -> file` in green while it writes.
@@ -264,8 +312,8 @@ can't read one. `qwen2.5:7b` and `llama3.1:8b` both work; `gemma2`
 doesn't. It warns you at startup if you pick one that can't.
 
 Otherwise any Ollama model works. **Memory.** Facts about you are saved *while you chat*
-(a small background model, only when the chat model is idle), so quitting never waits for
-a model; anything not yet saved is finished at the next start. The memory (embedding) model
+(a small background model, only when the chat model is idle), so quitting takes at most a few
+seconds; anything not yet saved is finished at the next start. The memory (embedding) model
 runs on the CPU and you can pick a small one to keep RAM for the chat model: English-only
 `all-minilm` (46 MB) or `nomic-embed-text` (274 MB), multilingual `embeddinggemma` (239 MB)
 or `bge-m3` (1.2 GB). `nightage embed use <model>` switches and rebuilds the index at the
@@ -278,7 +326,7 @@ A 27B model does not fit on one consumer card. A second Ollama server built on t
 **Vulkan** backend can split a model across *different* GPUs (e.g. an AMD and an
 NVIDIA card at once), which the ROCm/CUDA servers cannot. The agent routes by model name:
 
-- any model matching `AGENT_VULKAN_MODELS` (default: `qwen*27b*`) is sent to the Vulkan
+- any model matching `AGENT_VULKAN_MODELS` (a regex; default: every generating model, not the embedding models) is sent to the Vulkan
   server at `AGENT_VULKAN_OLLAMA_URL` (default `http://127.0.0.1:11436`);
 - everything else (and the embedding model, which runs on the CPU) keeps using `OLLAMA_HOST`;
 - the Vulkan server is started on demand with `AGENT_VULKAN_START_CMD` (default: an
@@ -292,8 +340,7 @@ Set `AGENT_VULKAN_MODELS=""` to turn the routing off.
 
 ### One GPU or both? (asked at the start)
 
-When you start a command that talks to a model (`chat`, `resume`, `code`, `prompt`, `audit`, also from
-the home screen), the agent asks **once per run** whether to use one GPU or both, and shows what that means for
+When you start a command that talks to a model (`chat`, `resume`, `code`, `prompt`, `audit`, `research`), the agent asks **once per run** whether to use one GPU or both, and shows what that means for
 your models: free VRAM per option and the **estimated context size** that fits next to the model's
 weights (KV-cache arithmetic from the model's own architecture, the KV type of each server, and the
 VRAM that is free right now). It then asks which context to use for the chat (default: the estimate for
@@ -373,3 +420,5 @@ You may use, change and redistribute Nightage, also commercially. If you redistr
 the license asks you to keep the [NOTICE](NOTICE) file and the copyright notices, to mark the files you changed, and not
 to present your version as the original (see sections 4 and 6 of the license). Plugins you write for Nightage are yours
 and can have any license you like.
+
+<sub>Header photo: crescent moon by vanessartavia, [WordPress Photos](https://wordpress.org/photos/photo/3036ae9774/), CC0.</sub>

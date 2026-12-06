@@ -46,14 +46,15 @@ class Store:
 
 
 class FakeBridge:
-    def __init__(self, me=ME, raises=False):
+    def __init__(self, me=ME, raises=False, me_lid=None):
         self.me = me
+        self.me_lid = me_lid
         self.raises = raises
 
     def status(self):
         if self.raises:
             raise RuntimeError("bridge down")
-        return {"me": self.me}
+        return {"me": self.me, "me_lid": self.me_lid}
 
 
 TODAY_NOON = int(time.mktime(time.strptime(f"{__import__('datetime').date.today()} 12:00:00", "%Y-%m-%d %H:%M:%S")))
@@ -108,3 +109,25 @@ def test_bridge_unreachable_is_not_fatal():
 
     s = Store()
     assert ingest_from_self_chat(s, FakeBridge(raises=True)) is None
+
+
+def test_the_self_chat_is_also_found_under_the_own_lid():
+    """Newer WhatsApp keeps "message yourself" under the own @lid id; both halves of the day's brief count."""
+    from whatsapp.daily_note import get_note, ingest_from_self_chat
+
+    s = Store()
+    s.msg(SELF_JID, "morgens: zahnarzt um 9", TODAY_NOON)
+    s.msg("987654321@lid", "abends frei", TODAY_NOON + 60)
+    s.msg("111111111@lid", "fremder lid-chat zählt nicht", TODAY_NOON + 30)
+    note = ingest_from_self_chat(s, FakeBridge(me_lid="987654321"))
+    assert "zahnarzt" in note and "abends frei" in note and "fremder" not in note
+    assert get_note(s) == note
+
+
+def test_the_auto_reply_cycle_reads_the_self_chat_brief():
+    """`wa auto flush` (auto and shadow timers) must pick up today's brief before drafting."""
+    import inspect
+    from agent import wa_public
+
+    src = inspect.getsource(wa_public.wa_auto_flush)
+    assert src.index("ingest_from_self_chat") < src.index("handle_inbound(store")

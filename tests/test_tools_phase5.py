@@ -69,8 +69,10 @@ def test_a_timeout_kills_the_children_too(tmp_path):
     out = shell.run_command(cmd, timeout_s=1, cwd=str(tmp_path))
     assert "Timed out" in out and time.monotonic() - t0 < 10
     pid = int(marker.read_text())
-    time.sleep(0.3)
-    assert not _running(pid)                             # the grandchild is gone, not left running
+    deadline = time.monotonic() + 5                      # SIGKILLed is not dead yet: on a busy machine it shows state R for a few 100 ms
+    while _running(pid) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not _running(pid)                             # the grandchild is gone, not left running (sleep 30 would still run)
 
 
 def _running(pid: int) -> bool:
@@ -83,7 +85,7 @@ def _running(pid: int) -> bool:
         with open(f"/proc/{pid}/stat") as f:
             return f.read().rsplit(")", 1)[1].split()[0] != "Z"
     except OSError:
-        return True
+        return False                                     # reaped between the two calls
 
 
 @pytest.mark.posix_only

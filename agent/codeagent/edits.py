@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agent import osport
+
 # ── duplicate blocks ────────────────────────────────────────────────────────
 
 DUP_MIN_FILE = 40          # shorter files are not checked
@@ -268,7 +270,7 @@ def custom_suffixes() -> set[str]:
     return CODE_SUFFIXES - {".py", ".md", ".json", ".toml", ".yaml", ".yml", ".html", ".css", ".sql", ".nix"}
 
 
-def custom_cmd(check_cmd: str, file: str) -> str | None:
+def custom_cmd(check_cmd: str, file: str, quote: Any = shlex.quote) -> str | None:
     """The configured command for one file, or None when its first word is not an installed tool."""
     try:
         words = shlex.split(check_cmd)
@@ -276,7 +278,7 @@ def custom_cmd(check_cmd: str, file: str) -> str | None:
         return None
     if not words or not shutil.which(words[0]):
         return None
-    return check_cmd.replace("{file}", shlex.quote(file))
+    return check_cmd.replace("{file}", quote(file))
 
 
 def _custom_syntax(path: str, text: str, suffix: str, check_cmd: str) -> str | None:
@@ -286,7 +288,8 @@ def _custom_syntax(path: str, text: str, suffix: str, check_cmd: str) -> str | N
         with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False, encoding="utf-8", errors="replace") as f:
             f.write(text)
             name = f.name
-        cmd = custom_cmd(check_cmd, name)
+        # shell=True is cmd.exe on Windows: it does not understand POSIX single quotes
+        cmd = custom_cmd(check_cmd, name, (lambda s: subprocess.list2cmdline([s])) if osport.is_windows() else shlex.quote)
         if cmd is None:
             return None
         r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)

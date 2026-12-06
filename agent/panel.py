@@ -398,9 +398,17 @@ class StatusPanel:
         try:
             while not self._stop_event.is_set():
                 try:
-                    readable, _, _ = select.select([sys.stdin], [], [], 0.1)
-                    if readable:
-                        ch = sys.stdin.read(1)
+                    if sys.platform == "win32":                      # select() only takes sockets there: poll the console instead
+                        import msvcrt
+
+                        if not msvcrt.kbhit():                          # type: ignore[attr-defined]
+                            time.sleep(0.1)
+                            continue
+                        ch = msvcrt.getwch()                            # type: ignore[attr-defined]
+                    else:
+                        readable, _, _ = select.select([sys.stdin], [], [], 0.1)
+                        ch = sys.stdin.read(1) if readable else None
+                    if ch is not None:
                         if not ch:
                             break  # EOF / stdin closed
                         if ch == "q":

@@ -20,7 +20,7 @@ model-free safety net for the regex-shaped categories only.
 
 from __future__ import annotations
 
-from agent import brand
+from agent import brand, osport
 
 import json
 import re
@@ -406,7 +406,7 @@ _CHAT_SYS = {
     "names, people, places, brands or motives from the original.",
 }
 
-_SESS_PATH = Path.home() / ".config" / "agent" / "prompt_sessions.json"
+_SESS_PATH = (osport.config_home() if osport.is_windows() else Path.home() / ".config") / "agent" / "prompt_sessions.json"
 
 
 def _load_sessions() -> list[dict]:

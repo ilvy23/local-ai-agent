@@ -446,7 +446,7 @@ def protect_roles(config: dict | None) -> None:
         mark_foreground(code, None)
 
 
-_CLEAN_THINK_OFF = re.compile(r"qwen3\.[5-9]", re.IGNORECASE)
+_CLEAN_THINK_OFF = re.compile(r"qwen3\.[5-9]|qwen[4-9]", re.IGNORECASE)   # qwen4 checked live: think:false -> clean content
 
 
 _EFFORT_LEVELS = re.compile(r"gpt-oss", re.IGNORECASE)

@@ -1,8 +1,7 @@
-"""WhatsApp GUI: digest, daily note (availability brief), day summary, weekly summary, day log, "on this day", nudges.
+"""WhatsApp GUI: digest, daily note (availability brief), day summary, weekly summary, day log, "on this day".
 
-Mirrors `agent wa digest|brief|plans|day-summary|weekly-summary|day-log|moments|nudges`. The product has no schedule or delivery
+Mirrors `agent wa digest|brief|plans|day-summary|weekly-summary|day-log|moments`. The product has no schedule or delivery
 setting for these (the background worker writes one digest a day on its own), so the screen shows that as fact, not as a control.
-Nudges are computed from your chat rhythm; "dismiss" and "snooze" only hide a nudge in this app (a note in wa_sync_state).
 """
 
 from __future__ import annotations
@@ -20,8 +19,7 @@ from agent.web.routes import whatsapp_core as core
 
 router = APIRouter(prefix="/api/wa", tags=["whatsapp"])
 
-DIRS = {"digests": "digests", "day-summaries": "day-summaries", "weekly-summaries": "weekly-summaries", "day-log": "day-log",
-        "reflections": "reflections"}
+DIRS = {"digests": "digests", "day-summaries": "day-summaries", "weekly-summaries": "weekly-summaries", "day-log": "day-log"}
 _NAME = re.compile(r"^[\w.-]{1,120}\.md$")
 BRIEF = [("Doing", "What are you up to today?"), ("Availability", "When are you free vs busy?"), ("Location", "Where are you / going anywhere?"),
          ("Plans", "Any plans with friends? (who / when)"), ("Mood", "How are you feeling / what's your energy today?"),
@@ -116,7 +114,7 @@ def set_note(body: NoteIn, config=Depends(get_config)) -> dict[str, Any]:
     return {"saved": True, "note": text}
 
 
-# ------------------------------------------------------------------------------------------------ moments, nudges
+# ------------------------------------------------------------------------------------------------ moments
 
 
 @router.get("/moments")
@@ -124,32 +122,3 @@ def moments(config=Depends(get_config)) -> list[dict[str, Any]]:
     core.require()
     with core.open_store(core.wa_config(config)) as store:
         return core.mod("moments").on_this_day(store)
-
-
-@router.get("/nudges")
-def nudges(config=Depends(get_config)) -> dict[str, Any]:
-    core.require()
-    core.wa_config(config)
-    with core.open_store(config) as store:
-        rows = core.mod("nudges").going_quiet(store)
-        hidden = {r["k"][len("gui_nudge:"):]: int(r["v"]) for r in
-                  (dict(x) for x in store.conn.execute("SELECT k, v FROM wa_sync_state WHERE k LIKE 'gui_nudge:%'").fetchall()) if str(r["v"]).isdigit()}
-    now = time.time()
-    shown = [{**r, "hidden_until": None} for r in rows if hidden.get(r["jid"], 0) <= now]
-    return {"nudges": shown, "hidden": sum(1 for r in rows if hidden.get(r["jid"], 0) > now)}
-
-
-class SnoozeIn(BaseModel):
-    hours: int = Field(1, ge=1, le=24 * 90)
-
-
-@router.post("/nudges/{jid}/hide")
-def nudge_hide(jid: str, body: SnoozeIn, config=Depends(get_config)) -> dict[str, Any]:
-    """Snooze (a few hours) or dismiss (30 days = 720 h): hides the nudge in this app only."""
-    core.require()
-    core.safe_jid(jid)
-    until = int(time.time()) + body.hours * 3600
-    with core.open_store(core.wa_config(config)) as store:
-        store.conn.execute("INSERT INTO wa_sync_state (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", (f"gui_nudge:{jid}", str(until)))
-        store.conn.commit()
-    return {"until": until}

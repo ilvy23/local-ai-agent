@@ -13,6 +13,8 @@ The engine owns the nudge (cap 1, then NOT VERIFIED), the cache and the policy (
 
 from __future__ import annotations
 
+from agent.codeagent.profile import system_python
+
 import hashlib
 import re
 import shutil
@@ -55,7 +57,7 @@ def standard_command(test_cmd: str) -> str | None:
     if shutil.which("pytest"):
         return "pytest -q --collect-only -p no:cacheprovider"
     if profile.probe_python()["pytest"]:              # what the console script does: no '' / cwd entry in sys.path
-        return ("python3 -c \"import sys; sys.path[:] = [p for p in sys.path if p not in ('', '.')]; from pytest import console_main; "
+        return (f"{system_python()} -c \"import sys; sys.path[:] = [p for p in sys.path if p not in ('', '.')]; from pytest import console_main; "
                 "sys.exit(console_main())\" -q --collect-only -p no:cacheprovider")
     if profile.probe_python()["uv"]:
         return "uv run --no-project --with pytest pytest -q --collect-only -p no:cacheprovider"

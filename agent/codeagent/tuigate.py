@@ -16,6 +16,8 @@ Config (coding.*): tui_gate (true), tui_entry, tui_gate_seconds (8), tui_banner_
 
 from __future__ import annotations
 
+from agent.codeagent.profile import system_python
+
 import ast
 import hashlib
 import math
@@ -172,7 +174,7 @@ def run_gate(entry: str, runner: Callable[[str, list[str], str, int], Any], *, s
              banners: Iterable[str] = (), command: str | None = None) -> GateResult:
     """Play `entry`: `runner(command, keys, size, timeout)` -> SmokeResult (the engine passes CodeTools._smoke, so the protect snapshot applies).
     The first failing run ends the gate. `source`: the entry's text (the seed); `banners`: words that must have been seen on some screen."""
-    cmd = command or f"python3 {shlex.quote(entry)}"
+    cmd = command or f"{system_python()} {shlex.quote(entry)}"
     seed = seed_for(source)
     warns: dict[str, list[str]] = {}
     history, total, done = [], 0.0, 0

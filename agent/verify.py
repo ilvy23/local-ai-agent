@@ -30,6 +30,12 @@ _EXIT = re.compile(r"exit code (-?\d+)")
 OUTPUT_TAIL = 1800
 
 
+
+def _py() -> str:
+    from agent.codeagent.profile import system_python   # lazy: verify is imported early
+
+    return system_python()
+
 def enabled(config: dict[str, Any]) -> bool:
     if os.environ.get("AGENT_VERIFY", "").strip().lower() in ("0", "false", "no", "off"):
         return False
@@ -79,7 +85,7 @@ def check_command(root: Path, edited: list[str]) -> str | None:
             return cd + "npm test --silent"
     py_files = [f for f in edited if f.endswith(".py")]
     if py_files and _has_pytest_signs(root):
-        runner = "uv run --no-project --with pytest python -m pytest" if shutil.which("uv") else "python3 -m pytest"
+        runner = "uv run --no-project --with pytest python -m pytest" if shutil.which("uv") else f"{_py()} -m pytest"
         return cd + runner + " -q -x"
     if py_files:
         rel = []
@@ -88,7 +94,7 @@ def check_command(root: Path, edited: list[str]) -> str | None:
                 rel.append(shlex.quote(str(Path(f).expanduser().resolve().relative_to(root))))
             except ValueError:
                 rel.append(shlex.quote(f))
-        return cd + "python3 -m py_compile " + " ".join(rel)
+        return cd + f"{_py()} -m py_compile " + " ".join(rel)
     return None
 
 

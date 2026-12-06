@@ -90,16 +90,20 @@ def _auto_import_stdlib(issues: list[dict], cwd: str | Path) -> list[str]:
 
 
 def check_lint(cwd: str | Path) -> CheckResult:
+    import os
     import shutil
+    import sys
 
-    if shutil.which("ruff") is None:        # not installed (e.g. Termux without `pkg install ruff`): skip, never block on a missing tool
+    # ruff is a dependency of this package, so it sits next to our python even when that venv is not on PATH (uv tool / pipx installs)
+    ruff = shutil.which("ruff") or shutil.which("ruff", path=os.path.dirname(sys.executable))
+    if ruff is None:        # not installed (e.g. Termux without `pkg install ruff`): skip, never block on a missing tool
         return CheckResult(True, "lint", note="ruff not installed - lint skipped")
     # Auto-fix the cosmetic stuff first, silently.
-    runner.run(["ruff", "check", "--fix", "--quiet", "."], cwd=cwd, timeout=60)
+    runner.run([ruff, "check", "--fix", "--quiet", "."], cwd=cwd, timeout=60)
     # Gate only on real bugs: F = pyflakes (undefined names, unused, bad calls),
     # E9 = runtime/syntax errors. Style rules never fail the ladder.
     r = runner.run(
-        ["ruff", "check", "--select", "F,E9", "--output-format", "json", "."],
+        [ruff, "check", "--select", "F,E9", "--output-format", "json", "."],
         cwd=cwd, timeout=60,
     )
     if r.ok:
@@ -112,7 +116,7 @@ def check_lint(cwd: str | Path) -> CheckResult:
     added = _auto_import_stdlib(issues_raw, cwd)
     if added:
         r = runner.run(
-            ["ruff", "check", "--select", "F,E9", "--output-format", "json", "."],
+            [ruff, "check", "--select", "F,E9", "--output-format", "json", "."],
             cwd=cwd, timeout=60,
         )
         if r.ok:

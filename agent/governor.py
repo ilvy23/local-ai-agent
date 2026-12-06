@@ -17,6 +17,7 @@ game signals are what protect gaming.
 
 from __future__ import annotations
 
+import glob
 import hashlib
 import logging
 import os
@@ -95,29 +96,26 @@ def check_drift(
     score = compute_drift(original_task, current_tool_name, current_input)
     return score < threshold
 
-# Substrings identifying a running game / game launcher in a process command
-# line. Proton/Wine cover Steam games; gamescope/gamemoded are activated by
-# many launchers; heroic covers Epic/GOG via Heroic.
-_GAME_MARKERS = (
-    "steamapps/common/",  # a Steam game's actual executable
-    "proton",
-    "wine64-preloader",
-    "gamescope",
-    "gamemoded",
-    "heroic",
-    "lutris",
-)
-# Bare launcher processes that are NOT a game by themselves — being open
-# shouldn't pause anything; only an actual game should.
-_LAUNCHER_ONLY = ("steam", "steamwebhelper")
+# What a running game looks like in a process's argv: a Steam game's own executable (also as a Wine path
+# Z:\...\steamapps\common\...), or Proton / a Wine loader / gamescope as the program or the script it runs. Proton and Wine
+# cover Steam, Heroic and Lutris games; the launchers themselves are not games and must not pause anything.
+_GAME_PROGRAMS = frozenset({"proton", "wine64-preloader", "wine-preloader", "gamescope"})
+
+
+def _game_marker(argv: list[str]) -> str | None:
+    """Exact program/script names, not substrings: an editor opening proton-notes.md or a shell command that merely
+    mentions a game word must not pause background work."""
+    paths = [a.replace("\\", "/") for a in argv[:2]]
+    if paths and "steamapps/common/" in paths[0].lower():
+        return "steamapps/common/"
+    return next((n for n in (p.rsplit("/", 1)[-1].lower() for p in paths) if n in _GAME_PROGRAMS), None)
 
 
 def game_running() -> str | None:
     """Return a short marker of a detected running game, or None.
 
-    Reads process command lines from /proc (Linux). A bare Steam/Heroic window
-    open is ignored; only an actual game process (Proton/Wine/gamescope/a
-    steamapps binary) counts.
+    Reads process command lines from /proc (Linux; None elsewhere). An open Steam/Heroic/Lutris window is ignored;
+    only an actual game process (Proton/Wine/gamescope/a steamapps binary) counts.
     """
     try:
         pids = [p for p in os.listdir("/proc") if p.isdigit()]
@@ -126,29 +124,34 @@ def game_running() -> str | None:
     for pid in pids:
         try:
             with open(f"/proc/{pid}/cmdline", "rb") as fh:
-                cmd = fh.read().replace(b"\x00", b" ").decode("utf-8", "ignore").lower()
+                argv = [a.decode("utf-8", "ignore") for a in fh.read().split(b"\x00") if a]
         except OSError:
             continue  # process vanished / not readable
-        if not cmd:
-            continue
-        for marker in _GAME_MARKERS:
-            if marker in cmd:
-                return marker
+        marker = _game_marker(argv)
+        if marker:
+            return marker
     return None
 
 
-def gpu_utilization() -> int | None:
-    """Current GPU utilisation percent via nvidia-smi, or None if unavailable."""
-    if not shutil.which("nvidia-smi"):
-        return None
-    try:
-        out = subprocess.run(
-            ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=5, check=True,
-        ).stdout.strip().splitlines()
-        return max(int(v) for v in out) if out else None
-    except (subprocess.SubprocessError, ValueError):
-        return None
+def gpu_utilization(drm: str = "/sys/class/drm") -> int | None:
+    """Highest current GPU utilisation percent, or None if no GPU reports it.
+    AMD (and other amdgpu-driver cards) via the kernel's gpu_busy_percent on Linux, NVIDIA via nvidia-smi."""
+    vals = []
+    for card in sorted(glob.glob(f"{drm}/card*/device/gpu_busy_percent")):
+        try:
+            vals.append(int(open(card).read().strip()))
+        except (OSError, ValueError):
+            continue
+    if shutil.which("nvidia-smi"):
+        try:
+            out = subprocess.run(
+                ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
+                capture_output=True, text=True, timeout=5, check=True,
+            ).stdout.strip().splitlines()
+            vals += [int(v) for v in out]
+        except (subprocess.SubprocessError, ValueError):
+            pass
+    return max(vals) if vals else None
 
 
 def pause_reason(config: dict, *, ignore_foreground: bool = False) -> str | None:

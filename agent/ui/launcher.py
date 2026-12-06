@@ -192,7 +192,10 @@ def whatsapp_sections(private: bool | None = None) -> list[tuple[str, list[Entry
     ]
     if private:
         sections.append(("People (private build)", [
-            Entry("How is this friendship going?", ["wa", "health", "{contact}", "--depth", "{depth}"]),
+            Entry("Understand this friendship (grounded, with quotes)", ["wa", "analyze", "{contact}"],
+                  confirm="Reads the whole chat with the 27B and writes an interactive explorer - several minutes. Keep going?"),
+            Entry("Ask a question about a chat", ["wa", "explore", "{contact}"]),
+            Entry("What is still open between us?", ["wa", "open", "{contact}"]),
             Entry("Sum up a chat", ["wa", "summarize", "{contact}", "--depth", "{depth}"]),
             Entry("What does their last message really mean?", ["wa", "vibe", "{contact}"]),
             Entry("Learn about someone", ["wa", "profile", "{contact}", "--depth", "{depth}"]),

@@ -29,8 +29,10 @@ SSE event.
 from __future__ import annotations
 
 import json
+import shutil
 import statistics
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -43,7 +45,9 @@ from agent.tools.registry import Tool
 
 IMAGE_GEN_REPO = Path.home() / "HiDream-O1-Image"
 IMAGE_GEN_CHECKPOINT = IMAGE_GEN_REPO / "checkpoints"
-IMAGE_GEN_PYTHON = Path("/usr/bin/python3")
+IMAGE_GEN_PYTHON = Path("/usr/bin/python3")      # the system python that has HiDream's torch stack, not this venv
+if not IMAGE_GEN_PYTHON.exists():                 # Windows / distros without /usr/bin/python3: the python on PATH
+    IMAGE_GEN_PYTHON = Path(shutil.which("python3") or shutil.which("python") or sys.executable)
 IMAGE_OUTPUT_DIR = DEFAULT_DATA_DIR / "generated-images"
 DURATION_HISTORY_FILE = DEFAULT_DATA_DIR / "image_gen_durations.json"
 # The one real sample from tonight's first successful end-to-end run was

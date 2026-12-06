@@ -8,11 +8,13 @@ import os
 import time
 from pathlib import Path
 
+from agent import osport
+
 PRIOR_WEIGHT = 4
 
 
 def path() -> Path:
-    return Path(os.environ.get("NIGHT_HISTORY") or Path.home() / ".local" / "state" / "agent" / "night-history.jsonl")
+    return Path(os.environ.get("NIGHT_HISTORY") or (osport.state_home() if osport.is_windows() else Path.home() / ".local" / "state") / "agent" / "night-history.jsonl")
 
 
 def record(report_rows: list[dict], *, project: str, done: list[str], partial: list[str], hours: float, tests_ok: bool, where: Path | None = None) -> None:

@@ -4,15 +4,11 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from agent import osport
+
 
 def _alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
+    return osport.pid_alive(pid)
 
 
 def owner(folder: Path) -> int | None:

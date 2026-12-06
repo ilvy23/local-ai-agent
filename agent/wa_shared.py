@@ -21,9 +21,10 @@ from agent.config import PROJECT_ROOT
 from agent.config import load_config as _base_load_config
 from agent.llm import OllamaClient
 from agent.memory.store import Store
+from agent.plugins import plugin_dir
 
 # The WhatsApp code is a private plugin outside this repo; make it importable.
-_PLUGIN_DIR = os.path.expanduser("~/.config/agent/plugins")
+_PLUGIN_DIR = str(plugin_dir())
 if _PLUGIN_DIR not in sys.path:
     sys.path.insert(0, _PLUGIN_DIR)
 
@@ -45,7 +46,7 @@ except ImportError:  # external plugin missing — commands will report it
     BridgeClient = BridgeError = wa_sync = None
 
     def _ensure_schema(conn):  # noqa: D401
-        raise RuntimeError("WhatsApp plugin not installed at ~/.config/agent/plugins/whatsapp")
+        raise RuntimeError(f"WhatsApp plugin not installed at {Path(_PLUGIN_DIR) / 'whatsapp'}")
 
 
 _WA_DEFAULTS = {

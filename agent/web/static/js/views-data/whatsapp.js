@@ -18,15 +18,14 @@ export default { title: 'WhatsApp', tabs: [
   tab('profiles', 'Profiles & analysis', [
     B('warn', 'Runs a big model on this PC', 'Deep analysis uses the large model and takes several minutes. Nothing leaves the PC.'),
     LD('People', [['Alex', '1 204 messages', 'ok:ready'], ['Family group', '8 311 messages', 'ok:ready'], ['Plumber', '14 messages', 'warn:too few']],
-      'Alex', [['Summary', 'Friend. Plans evenings and trips together.'], ['Tone', 'Warm, brief, jokes'], ['Topics', 'Cycling · work · weekends'], ['Timeline', '2023 met · 2024 weekly · 2026 daily'], ['Red flags', 'None found'], ['Predictions', 'Likely to reply within 1 h (p)']], ['+Run deep analysis…', 'Refresh profile']),
+      'Alex', [['Summary', 'Friend. Plans evenings and trips together.'], ['Tone', 'Warm, brief, jokes'], ['Topics', 'Cycling · work · weekends'], ['Timeline', '2023 met · 2024 weekly · 2026 daily']], ['+Run deep analysis…', 'Refresh profile']),
     J('Deep analysis: Alex', 'Reading 1 204 messages', 34, 'running', '4:10', '8 min left', [], ['Stop']),
     G('Thresholds', [R('Minimum messages for a profile', 'Below this the person is skipped.', 'nm', '50', '50', 'c')]),
-  ], ['Per-contact profile, red flags, predictions, deep-analysis job']),
-  tab('digest', 'Digest & nudges', [
+  ], ['Per-contact profile, deep-analysis job']),
+  tab('digest', 'Digest', [
     C('Today', [{ t: 'Daily digest', s: '14 chats · 3 need a reply', tag: 'ok:ready' }, { t: 'Daily note', s: 'Evening plan with Alex; plumber Thursday', tag: 'ok:ready' }, { t: 'Moments', s: '2 notable: trip dates agreed, new job news', tag: 'info:2 new' }]),
-    LD('Nudges', [['Reply to Alex about 7 pm', 'asked 2 h ago', 'warn:due'], ['Follow up with the plumber', 'Thursday', 'neutral:soon']], 'Reply to Alex', [['Why', 'Asked a question, no reply yet'], ['Due', 'today 16:00']], ['+Accept', 'Dismiss', 'Snooze 1 h']),
-    G('Schedule & delivery', [R('Generate digest at', '', 'tx', '07:30', '07:30'), R('Deliver as', 'Where you see it.', 'seg:In app|Notification', 'In app', 'In app'), R('Nudges', 'Reminders to reply or follow up.', 'sw', 'on', 'on')]),
-  ], ['Digest, daily note, moments, nudges (accept/dismiss/snooze), schedule']),
+    G('Schedule & delivery', [R('Generate digest at', '', 'tx', '07:30', '07:30'), R('Deliver as', 'Where you see it.', 'seg:In app|Notification', 'In app', 'In app')]),
+  ], ['Digest, daily note, moments, schedule']),
   tab('persona', 'Persona & auto-reply', [
     B('danger', 'Nothing is ever sent', 'Auto-reply is shown for review only. Sending stays blocked unless enabled outside this app.'),
     C('Personas', [{ t: 'Alex persona', s: 'LoRA · last build 12 Oct', tag: 'ok:ready' }, { t: 'Family persona', s: 'not trained', tag: 'neutral:empty' }]),

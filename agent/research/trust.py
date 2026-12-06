@@ -18,6 +18,8 @@ from pathlib import Path
 
 import yaml
 
+from agent import osport
+
 TIER_LEVEL = {"T1": 3, "T2": 2, "T3": 1, "T4": 1}
 
 _T1 = (
@@ -87,7 +89,7 @@ class Rules:
     tiers: dict[str, str] = field(default_factory=dict)
 
 
-RULES_PATH = Path.home() / ".config" / "agent" / "source-trust.yaml"
+RULES_PATH = (osport.config_home() if osport.is_windows() else Path.home() / ".config") / "agent" / "source-trust.yaml"
 _rules_cache: tuple[float, Rules] | None = None
 
 

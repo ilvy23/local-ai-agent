@@ -3,6 +3,7 @@ Plugin lives in ~/.config/agent; synthetic fixtures only, no real message conten
 from __future__ import annotations
 
 import sqlite3
+import time
 import sys
 from pathlib import Path
 
@@ -14,6 +15,7 @@ if PLUGINS.exists():
     sys.path.insert(0, str(PLUGINS))
 
 JID = "friend@s.whatsapp.net"
+T0 = int(time.time()) - 1000  # recent: auto-reply never answers messages older than max_age_s
 
 
 class Store:
@@ -43,9 +45,11 @@ def make_store():
     that's the one `handle_inbound` should pick up (see `_user_replied_since`)."""
     s = Store()
     for i in range(5):
-        s.msg(JID, f"hey nachricht {i}", False, 1_700_000_000 + i * 10)
-        s.msg(JID, f"antwort {i}", True, 1_700_000_005 + i * 10)
-    s.msg(JID, "letzte echte frage", False, 1_700_000_090)
+        s.msg(JID, f"hey nachricht {i}", False, T0 + 0 + i * 10)
+        s.msg(JID, f"antwort {i}", True, T0 + 5 + i * 10)
+    s.msg(JID, "letzte echte frage", False, T0 + 90)
+    from whatsapp import autoreply as A
+    A._set_cursor(s, 1)  # an already-initialised cursor (a cursor of 0 means "first run": baseline, answer nothing)
     return s
 
 
@@ -85,7 +89,7 @@ def test_an_image_message_is_never_the_one_replied_to(monkeypatch):
     _patch_resolve(monkeypatch)
     draft_calls = _patch_draft(monkeypatch)
     s = make_store()
-    s.msg(JID, "[image]", False, 1_700_000_100, kind="image")
+    s.msg(JID, "[image]", False, T0 + 100, kind="image")
 
     n = A.handle_inbound(s, FakeLLM(), _config())
     assert n == 1  # still replies - to the last real TEXT message, not the image
@@ -102,13 +106,13 @@ def test_an_image_only_burst_queues_nothing_but_moves_the_cursor_past_it(monkeyp
     A.handle_inbound(s, FakeLLM(), _config())
     draft_calls.clear()
 
-    s.msg(JID, "[image]", False, 1_700_000_200, kind="image")
-    s.msg(JID, "[sticker]", False, 1_700_000_201, kind="sticker")
+    s.msg(JID, "[image]", False, T0 + 200, kind="image")
+    s.msg(JID, "[sticker]", False, T0 + 201, kind="sticker")
     n = A.handle_inbound(s, FakeLLM(), _config())
     assert n == 0 and not draft_calls
 
     # The cursor moved past both media rows - a later real text message is the next one seen.
-    s.msg(JID, "echte frage", False, 1_700_000_300, kind="text")
+    s.msg(JID, "echte frage", False, T0 + 300, kind="text")
     n2 = A.handle_inbound(s, FakeLLM(), _config())
     assert n2 == 1
     assert draft_calls[0][1]["incoming"] == "echte frage"
@@ -125,7 +129,7 @@ def test_a_captioned_image_still_does_not_count_as_the_text_to_answer(monkeypatc
     A.handle_inbound(s, FakeLLM(), _config())
     draft_calls.clear()
 
-    s.msg(JID, "[image] schau mal", False, 1_700_000_400, kind="image")
+    s.msg(JID, "[image] schau mal", False, T0 + 400, kind="image")
     n = A.handle_inbound(s, FakeLLM(), _config())
     assert n == 0 and not draft_calls
 

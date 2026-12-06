@@ -232,16 +232,10 @@ def run(prompts: list[str] = typer.Argument(..., help="prompt files, folders of 
             HEARTBEAT.alive(f"waiting for the start time {start_at}")
             time.sleep(min(60.0, max(end - time.time(), 0.0)))
         night = make_night(hours)                                          # the clock of the night starts now
-    import signal
-
     def _graceful(signum, frame):                                       # kill, systemd stop, a closed terminal: same clean end as Ctrl+C (state saved, policy restored, lock released)
         raise KeyboardInterrupt
 
-    for sig in (signal.SIGTERM, signal.SIGHUP):
-        try:
-            signal.signal(sig, _graceful)
-        except (ValueError, OSError):
-            pass
+    _on_stop_signals(_graceful)
     try:
         with inhibit.Inhibitor():
             report = night.run()
@@ -521,12 +515,32 @@ def tune(fit: int = typer.Option(64, "--fit", help="LLAMA_ARG_FIT_TARGET in MB: 
         console.print("not written (add --apply)", markup=False)
 
 
+def _on_stop_signals(handler) -> None:
+    """`handler` for SIGTERM and SIGHUP; SIGHUP does not exist on Windows."""
+    import signal
+
+    for sig in (signal.SIGTERM, getattr(signal, "SIGHUP", None)):
+        if sig is None:
+            continue
+        try:
+            signal.signal(sig, handler)
+        except (ValueError, OSError):
+            pass
+
+
 @night_app.command("install-unit")
 def install_unit(prompts: list[str] = typer.Argument(..., help="the same prompts as for `run`"), folder: str = typer.Option(".", "--folder"),
                  write: bool = typer.Option(False, "--write", help="write the unit file (default: only print it)"),
                  extra: str = typer.Option("", "--extra", help="more options of `night run`, e.g. \"--start-at 01:00 --until 08:00 --tournament 3 --review\"")) -> None:
     """A systemd user service that resumes the night after a crash or reboot and ends when the night is done. Nothing is enabled for you."""
     import sys
+
+    from agent import osport
+
+    if osport.is_windows():
+        console.print("install-unit writes a systemd service, and Windows has no systemd. Use the Task Scheduler to run "
+                      "`nightage night run ...` at the time you want instead.", markup=False)
+        raise typer.Exit(1)
 
     root = Path(folder).expanduser().resolve()
     import os
