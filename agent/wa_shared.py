@@ -28,8 +28,8 @@ _PLUGIN_DIR = str(plugin_dir())
 if _PLUGIN_DIR not in sys.path:
     sys.path.insert(0, _PLUGIN_DIR)
 
-SEND_OFF = ("[yellow]Senden ist in dieser Installation abgeschaltet.[/yellow] Es gibt nur Entwürfe - "
-            "es wird niemandem eine Nachricht geschickt.")
+SEND_OFF = ("[yellow]Sending is switched off in this installation.[/yellow] There are only drafts - "
+            "no message is sent to anyone.")
 
 
 def _send_allowed() -> bool:

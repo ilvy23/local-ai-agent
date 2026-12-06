@@ -51,6 +51,8 @@ def test_medium_allows_edits_in_folder_only(proj, tmp_path):
     assert not ra.allows("write_file", inside, False)                 # classifier said not CAUTION
     assert not ra.allows("run_command", {"command": f"cd {proj} && ls"}, True)   # shell needs auto
     assert not ra.allows("wa_send_message", inside, True)
+    for hook in (proj / ".git" / "hooks" / "pre-commit", proj / ".git" / "config"):   # code that git runs later: always ask
+        assert not ra.allows("write_file", {"path": str(hook), "content": "x"}, True)
 
 
 def test_auto_allows_scoped_shell_commands(proj, monkeypatch):

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agent.doctor.core import Context, check, info, ok, skip, warn
 from agent import ollama_local
+from agent.doctor.core import Context, check, info, ok, skip, warn
 
 
 @check("ollama.origin", "ollama", "Ollama started by", requires=("ollama",))

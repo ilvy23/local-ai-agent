@@ -36,14 +36,14 @@ _STOP = frozenset("hat hab habe mach machen kein keine wann immer bin war wird k
 
 # Things a chat partner does not write but an assistant does. Each hit is a heavy penalty.
 AI_ISMS: list[tuple[re.Pattern, str]] = [(re.compile(p, re.IGNORECASE), label) for p, label in [
-    (r"^\s*(natürlich|gerne|sehr gern|selbstverständlich|absolut|definitiv)[!,.]", "Assistenten-Einstieg"),
-    (r"\b(ich verstehe|das tut mir leid|als ki|als sprachmodell|ich kann dir helfen|gerne helfe ich)\b", "Assistenten-Floskel"),
-    (r"(\*\*|__|^#{1,3} |^\s*[-*•] |^\s*\d+[.)] )", "Markdown/Liste"),
-    (r"[—–]", "Gedankenstrich"),
-    (r";", "Semikolon"),
-    (r"[„“”«»]", "typografische Anführungszeichen"),
-    (r"\b(zusammenfassend|abschließend|außerdem|darüber hinaus|des weiteren|folglich)\b", "Amtsdeutsch"),
-    (r"\b(wie kann ich dir (heute )?helfen|lass mich wissen|zögere nicht)\b", "Servicesprache"),
+    (r"^\s*(natürlich|gerne|sehr gern|selbstverständlich|absolut|definitiv)[!,.]", "assistant opener"),
+    (r"\b(ich verstehe|das tut mir leid|als ki|als sprachmodell|ich kann dir helfen|gerne helfe ich)\b", "assistant phrase"),
+    (r"(\*\*|__|^#{1,3} |^\s*[-*•] |^\s*\d+[.)] )", "markdown or list"),
+    (r"[—–]", "dash"),
+    (r";", "semicolon"),
+    (r"[„“”«»]", "typographic quotes"),
+    (r"\b(zusammenfassend|abschließend|außerdem|darüber hinaus|des weiteren|folglich)\b", "formal written register"),
+    (r"\b(wie kann ich dir (heute )?helfen|lass mich wissen|zögere nicht)\b", "customer-service phrasing"),
 ]]
 
 

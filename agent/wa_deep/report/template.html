@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><!--__TITLE__--> - Chat-Explorer</title>
+<title><!--__TITLE__--> - Chat explorer</title>
 <style>
-:root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212a;--line:#2a2f3a;--fg:#e4e7ee;--dim:#98a0b3;--acc:#7cc4ff;--warn:#ffb86b;--ok:#6fd6a3;--bad:#ff7b8a;--mark:#5b4a00}
+:root{--bg:#0e0e0e;--panel:#161616;--panel2:#1d1d1d;--line:#2c2c2c;--fg:#e8e8e8;--dim:#9a9a9a;--acc:#d8d8d8;--warn:#b8b8b8;--ok:#e8e8e8;--bad:#8a8a8a;--mark:#4a4a4a;--me:#e8e8e8;--them:#7c7c7c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:3px 7px}
-button{cursor:pointer}button:hover{border-color:var(--acc)}button.on{background:#25405a;border-color:var(--acc)}
+button{cursor:pointer}button:hover{border-color:#5a5a5a}button.on{background:#e8e8e8;border-color:#e8e8e8;color:#111}
 textarea{width:100%;resize:vertical;min-height:48px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 #app{display:grid;grid-template-rows:auto 1fr;height:100vh}
@@ -17,8 +17,8 @@ textarea{width:100%;resize:vertical;min-height:48px}
 #top h1{font-size:14px;margin:0 8px 0 0}
 #top .grp{display:flex;gap:4px;align-items:center}
 #top .lbl{color:var(--dim);font-size:11px}
-#warn{color:var(--warn);font-size:11px;margin-left:auto}
-#main{display:grid;grid-template-columns:250px minmax(0,1fr) 380px;min-height:0}
+#warn{color:var(--dim);font-size:11px;margin-left:auto}
+#main{display:grid;grid-template-columns:250px minmax(0,1fr) 420px;min-height:0}
 #left,#right{background:var(--panel);overflow:auto;padding:8px;min-height:0}
 #left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
 #center{display:grid;grid-template-rows:minmax(0,1fr) 84px;min-width:0;min-height:0}
@@ -29,25 +29,25 @@ textarea{width:100%;resize:vertical;min-height:48px}
 #tip{position:absolute;pointer-events:none;background:#000d;border:1px solid var(--line);padding:4px 7px;border-radius:5px;max-width:320px;font-size:12px;display:none;z-index:5;white-space:pre-wrap}
 h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin:12px 0 5px}
 .row{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}.row>input[type=text],.row>input[type=search]{flex:1;min-width:0}
-.tab{display:flex;gap:2px;margin-bottom:8px;flex-wrap:wrap}.tab button{flex:1}
+.tab{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-bottom:8px}.tab button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;padding:3px 4px}
 .topic{display:flex;gap:4px;align-items:center;margin:3px 0}.topic input[type=text]{flex:1;min-width:0;padding:1px 4px}.topic input[type=color]{width:24px;height:22px;padding:0;border:0;background:none}
 .topic .n{color:var(--dim);font-size:11px;min-width:34px;text-align:right}.topic.hid{opacity:.45}
 .msg{padding:5px 7px;border-radius:5px;margin:3px 0;background:var(--panel2);border-left:3px solid var(--line);cursor:pointer;word-wrap:anywhere;white-space:pre-wrap}
-.msg.me{border-left-color:#7cc4ff}.msg.contact{border-left-color:#c79bff}.msg.sel{outline:1px solid var(--acc);background:#22303f}
+.msg.me{border-left-color:var(--me)}.msg.contact{border-left-color:var(--them)}.msg.sel{outline:1px solid var(--acc);background:#262626}
 .msg .meta{color:var(--dim);font-size:11px;display:block}
-mark{background:var(--mark);color:#ffe9a3;border-radius:2px;padding:0 1px}
+mark{background:var(--mark);color:#fff;border-radius:2px;padding:0 1px}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px;margin:7px 0}
 .card.pin{border-color:var(--warn)}.card.interp{border-style:dashed}
 .card h4{margin:0 0 3px;font-size:13px}.card .claim{color:var(--fg)}
 .chip{display:inline-block;padding:0 6px;border-radius:9px;background:#2a3140;color:var(--dim);font-size:11px;margin-right:4px}
 .chip.high{color:var(--ok)}.chip.medium{color:var(--warn)}.chip.low{color:var(--bad)}
-.ev{border-left:2px solid var(--ok);padding-left:6px;margin:5px 0}.ev.counter{border-left-color:var(--bad)}.ev.dis{opacity:.5;text-decoration:line-through}
+.ev{border-left:2px solid var(--ok);padding-left:6px;margin:5px 0}.ev.counter{border-left-color:var(--bad);border-left-style:dashed}.ev.dis{opacity:.5;text-decoration:line-through}
 .ev .acts{display:flex;gap:4px;margin-top:2px}.ev .acts button{padding:0 6px;font-size:11px}
 .dim{color:var(--dim)}.small{font-size:11px}
 .statcv{width:100%;height:150px;display:block;background:var(--panel2);border-radius:6px;margin:4px 0}
 .chk{display:flex;gap:4px;align-items:center;margin:2px 0}
 .hint{color:var(--dim);font-size:11px;margin:4px 0}
-#main.g{grid-template-columns:minmax(0,1fr) 380px}#main.g #left{display:none}#main.g #strip{height:96px;cursor:default}#main.g #center{grid-template-rows:minmax(0,1fr) 96px}#main.g #stage{background:#1e1e1e}
+#main.g{grid-template-columns:minmax(0,1fr) 420px}#main.g #left{display:none}#main.g #strip{height:96px;cursor:default}#main.g #center{grid-template-rows:minmax(0,1fr) 96px}#main.g #stage{background:#1e1e1e}
 #main:not(.g) #gp,#main:not(.g) #gl,#main:not(.g) #gtip{display:none!important}#main:not(.g) #gfocus{visibility:hidden}
 #gtip{position:absolute;pointer-events:none;z-index:7;display:none;max-width:300px;padding:9px 11px;border-radius:10px;background:rgba(34,34,40,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 28px #000a;font-size:12px}
 #gtip .tr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0}#gtip .tx{margin:5px 0;color:#f0f0f4;line-height:1.4}#gtip .dim{color:#a0a0aa}
@@ -65,14 +65,26 @@ mark{background:var(--mark);color:#ffe9a3;border-radius:2px;padding:0 1px}
 #gp details{border-top:1px solid #333}#gp summary{cursor:pointer;padding:8px 10px;font-weight:600;list-style:none}#gp summary::-webkit-details-marker{display:none}
 #gp summary::before{content:'▸ ';color:#888}#gp details[open]>summary::before{content:'▾ '}
 #gp .gb{padding:0 10px 10px}#gp input,#gp select{background:#1e1e1e;border-color:#3b3b3b;color:#dcddde}
-.grow{display:flex;align-items:center;gap:8px;margin:7px 0}.grow .t{flex:1}.grow input[type=range]{width:100%;padding:0;accent-color:#7b6cd9}.gcol{flex-direction:column;align-items:stretch;gap:2px;margin:6px 0}.gcol .gl{display:flex;justify-content:space-between}
-input.sw{appearance:none;-webkit-appearance:none;width:30px;height:17px;border-radius:9px;background:#4a4a4a;border:0;padding:0;position:relative;cursor:pointer;flex:none}
-input.sw:checked{background:#7b6cd9}input.sw::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .12s}input.sw:checked::after{left:15px}input.sw:disabled{opacity:.4}
+.grow{display:flex;align-items:center;gap:8px;margin:7px 0}.grow .t{flex:1}.grow input[type=range]{width:100%;padding:0;accent-color:#cfcfcf}.gcol{flex-direction:column;align-items:stretch;gap:2px;margin:6px 0}.gcol .gl{display:flex;justify-content:space-between}
+input.sw{appearance:none;-webkit-appearance:none;width:30px;height:17px;border-radius:9px;background:#333;border:0;padding:0;position:relative;cursor:pointer;flex:none}
+input.sw:checked{background:#e8e8e8}input.sw:checked::after{background:#111}input.sw:not(:checked)::after{background:#8a8a8a}input.sw::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .12s}input.sw:checked::after{left:15px}input.sw:disabled{opacity:.4}
 .gg{display:flex;gap:6px;align-items:center;margin:5px 0}.gg input[type=text]{flex:1;min-width:0}.gg button{background:none;border:0;color:#999;padding:0 4px;font-size:14px}
 input.gdot{appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:50%;padding:0;border:0;background:none;cursor:pointer;flex:none}
 input.gdot::-webkit-color-swatch-wrapper{padding:0}input.gdot::-webkit-color-swatch{border:0;border-radius:50%}input.gdot::-moz-color-swatch{border:0;border-radius:50%}
-#gp .newg{background:#7b6cd9;border:0;color:#fff;width:100%;padding:6px;border-radius:5px;margin-top:6px}#gp .newg:hover{background:#8e80e6}
+#gp .newg{background:#2a2a2a;border:1px solid #444;color:#e8e8e8;width:100%;padding:6px;border-radius:5px;margin-top:6px}#gp .newg:hover{background:#333}
 #gp .gx{color:#9a9a9a;font-size:11px;margin:3px 0}
+#gtip img.tthumb{display:block;max-width:240px;max-height:180px;border-radius:7px;margin-bottom:6px}
+.shot{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:6px;background:#000;margin-bottom:6px}.shotcard{display:grid;gap:4px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}.gal .tile{padding:0;display:flex;flex-direction:column;overflow:hidden;text-align:left;background:var(--panel2)}
+.gal .tile img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.gal .tile .cap{font-size:10px;color:var(--dim);padding:3px 5px}.gal .tile.on{outline:2px solid var(--acc)}
+.palbtn{color:var(--dim)}.palbtn kbd,.pf{font:11px ui-monospace,monospace;color:var(--dim)}kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
+#pal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh}
+#pal .pb{width:min(680px,92vw);background:#181818;border:1px solid #3a3a3a;border-radius:10px;box-shadow:0 24px 60px #000c;overflow:hidden}
+#pal input{width:100%;border:0;border-bottom:1px solid #333;border-radius:0;background:transparent;padding:14px 16px;font-size:15px;outline:none}
+#pal .pl{max-height:52vh;overflow:auto;padding:6px 0}#pal .pg{padding:8px 16px 3px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7a7a7a}
+#pal .pi{display:flex;justify-content:space-between;gap:12px;padding:6px 16px;cursor:pointer}#pal .pi.on{background:#e8e8e8;color:#111}#pal .pi.on .ps{color:#444}
+#pal .ps{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}#pal .pf{padding:7px 16px;border-top:1px solid #2a2a2a}
+.card.dyn{display:grid;gap:4px}.card.dyn h4{margin:0}.card.dyn canvas{margin-top:2px}.dynrow{margin:6px 0 8px}.dynrow canvas{margin-top:2px;border-bottom:1px solid var(--line)}
 @media(max-width:1000px){#main{grid-template-columns:1fr}#left,#right{max-height:40vh}#app{height:auto}#center{height:70vh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -88,24 +100,27 @@ input.gdot::-webkit-color-swatch-wrapper{padding:0}input.gdot::-webkit-color-swa
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const D = JSON.parse(document.getElementById('data').textContent);
 const META = D.meta || {};
-const CONTACT = META.other || 'Gegenüber';
+const CONTACT = META.other || 'Contact';
 const WE = D.msgs, N = WE.ts.length;
 // internal columnar view of the engine data (msgs: n, ts, me, text, kind, mood, topic)
 const M = { id: WE.n.map(String), ts: WE.ts, s: WE.me.map(v => (v ? 0 : 1)), text: WE.text, len: WE.text.map(t => t.length), ms: WE.mood, ml: WE.ts.map(() => 0),
-  topic: WE.topic.map(t => (t < 0 || t == null ? null : String(t))), flags: WE.kind.map(k => (k ? ['Medien'] : [])) };
+  topic: WE.topic.map(t => (t < 0 || t == null ? null : String(t))), flags: WE.kind.map(k => (k ? ['media'] : [])) };
 D.moodLabels = [''];
 D.topics.forEach(t => { t.id = String(t.id); t.color = t.color || ''; });
 D.edges = D.edges || []; D.findings = D.findings || []; D.epochs = D.epochs || [];
-const EDGE_DE = { callback: 'Rückgriffe', topic: 'Themen', song: 'Songs', reply: 'Antworten', reference: 'Verweise', continuation: 'Fortsetzungen', joke: 'Insider-Witze', unresolved: 'Offene Fäden', contrast: 'Gegensätze' };
+const EDGE_DE = { callback: 'Callbacks', topic: 'Topics', song: 'Songs', reply: 'Replies', reference: 'References', continuation: 'Continuations', joke: 'Inside jokes', unresolved: 'Open threads', contrast: 'Contrasts' };
 D.edgeKinds = [...new Set(D.edges.map(e => String(e[2])))];
+// images a vision model looked at, by message index (nothing else ever counts as an image here)
+const IMG = new Map((D.images || []).filter(r => r && Number.isInteger(r.i) && r.i >= 0 && r.i < N).map(r => [r.i, r]));
 D.edges = D.edges.map(e => [e[0], e[1], D.edgeKinds.indexOf(String(e[2])), e[3], e[4] || '', e[5] || '']);
 const KIND_LABEL = {}; D.edgeKinds.forEach(k => { KIND_LABEL[k] = EDGE_DE[k] || k; });
 const NK = D.edgeKinds.length;
-const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const KIND_COLOR = ['#ffb86b', '#7cc4ff', '#6fd6a3', '#c79bff', '#ff7b8a', '#f0e07a', '#5fd7d7', '#e58fd0', '#a3c96b'];
-const PALETTE = ['#7cc4ff', '#ffb86b', '#6fd6a3', '#c79bff', '#ff7b8a', '#f0e07a', '#5fd7d7', '#e58fd0', '#a3c96b', '#8fa3ff'];
-const MOOD_COL = ['#8d94a5', '#e0626e', '#e8a06a', '#a9aebb', '#7fcfb1', '#4fd1a0'];
-const MOOD_NAME = ['ohne Wert', 'stark negativ', 'negativ', 'neutral', 'positiv', 'stark positiv'];
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// Okabe-Ito based: categories stay apart, also with colour-vision deficiency
+const KIND_COLOR = ['#E69F00', '#56B4E9', '#009E73', '#CC79A7', '#D55E00', '#F0E442', '#0072B2', '#BFBFBF', '#7A9E3B'];
+const PALETTE = ['#56B4E9', '#E69F00', '#009E73', '#CC79A7', '#D55E00', '#F0E442', '#0072B2', '#BFBFBF', '#7A9E3B', '#9C7BD1'];
+const MOOD_COL = ['#7f7f7f', '#D55E00', '#E69F00', '#A6A6A6', '#56B4E9', '#009E73'];
+const MOOD_NAME = ['no value', 'very negative', 'negative', 'neutral', 'positive', 'very positive'];
 const CONF_DE = { low: 'niedrig', medium: 'mittel', high: 'hoch' };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -236,7 +251,7 @@ const app = $('#app');
 const put = (p, ...k) => { for (const c of k.flat(9)) if (c != null && c !== false) p.append(c.nodeType ? c : document.createTextNode(String(c))); };
 const canvasEl = (id, extra) => h('canvas', Object.assign({ id }, extra));
 app.append(h('div', { id: 'top' }), h('div', { id: 'main' }, h('div', { id: 'left' }),
-  h('div', { id: 'center' }, h('div', { id: 'stage' }, canvasEl('cv', { tabindex: '0', 'aria-label': 'Chat-Karte' }), h('div', { id: 'tip' })), canvasEl('strip', { 'aria-label': 'Stimmungsverlauf' })), h('div', { id: 'right' })));
+  h('div', { id: 'center' }, h('div', { id: 'stage' }, canvasEl('cv', { tabindex: '0', 'aria-label': 'Chat-Karte' }), h('div', { id: 'tip' })), canvasEl('strip', { 'aria-label': 'Mood over time' })), h('div', { id: 'right' })));
 const cv = $('#cv'), ctx = cv.getContext('2d'), strip = $('#strip'), sctx = strip.getContext('2d'), tip = $('#tip');
 const top = $('#top'), left = $('#left'), right = $('#right'), stage = $('#stage');
 
@@ -338,15 +353,24 @@ const rebuildSoon = debounce(rebuild, 140);
 
 // ---------------------------------------------------------------- drawing
 function requestDraw() { gGen++; camDraw(); }
-function camDraw() { if (!dirty) { dirty = true; requestAnimationFrame(frame); } }   // camera or hover only: the graph snapshot stays valid
+// Exactly one frame callback is ever pending. A redraw asked for WHILE a frame runs (applyVis, search, hover ...) only sets
+// `want`; scheduling a second callback there made every frame schedule two, which doubled each frame during playback.
+let inFrame = false, want = false;
+function camDraw() { if (inFrame) { want = true; return; } if (!dirty) { dirty = true; requestAnimationFrame(frame); } }   // camera or hover only: the graph snapshot stays valid
 function frame(now) {
-  dirty = false;
-  if (document.hidden) return;
+  if (document.hidden) { dirty = false; return; }
+  inFrame = true; want = false;
+  let again = false;
+  // a throwing frame must not leave `dirty` set forever (that froze the whole view): log it and keep going
+  try { again = frameBody(now); } catch (e) { console.error(e); } finally { inFrame = false; }
+  if (again || want) requestAnimationFrame(frame); else dirty = false;
+}
+function frameBody(now) {
   let again = false;
   if (U.mode === 'graph') {
     // at most ~60-72 graph frames per second: on 120-165 Hz monitors every frame was drawn twice as often for no visible gain
-    if (G.lastDraw && now > G.lastDraw && now - G.lastDraw < 13) { dirty = true; requestAnimationFrame(frame); return; }
-    G.lastDraw = now; if (gStep(now)) { dirty = true; requestAnimationFrame(frame); } return;
+    if (G.lastDraw && now > G.lastDraw && now - G.lastDraw < 13) return true;
+    G.lastDraw = now; return gStep(now);
   }
   if (anim) {
     const t = Math.min(1, (now - anim.t0) / anim.dur), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -359,7 +383,7 @@ function frame(now) {
     if (t >= 1) vanim = null; else again = true;
   }
   draw(); drawStrip();
-  if (again) { dirty = true; requestAnimationFrame(frame); }
+  return again;
 }
 const X = wx => PL + (wx - view.vx) * view.kx, Y = wy => PT + (wy - view.vy) * view.ky;
 function niceDateTicks(a, b, maxN) { // [{t,label,major}] for a time span in seconds
@@ -395,10 +419,10 @@ function drawAxes() {
   const hourY = () => { const step = [1, 2, 3, 6, 12].find(s => view.ky / 24 * s >= 26) || 12; for (let hh = 0; hh <= 24; hh += step) { const y = Y(hh / 24 * (U.mode === 'time' ? 0.96 : 1) + (U.mode === 'time' ? 0.02 : 0)); if (y < PT - 1 || y > PT + PH + 1) continue; line(PL, y, PL + PW, y); ctx.textAlign = 'right'; ctx.fillText(p2(hh) + ':00', PL - 6, y + 4); } };
   function line(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
   if (U.mode === 'time' || U.mode === 'week') hourY();
-  else if (U.mode === 'mood') [[1, '+1 positiv'], [0, '0'], [-1, '−1 negativ']].forEach(([v, l]) => { const y = Y(0.5 - 0.46 * v); line(PL, y, PL + PW, y); ctx.textAlign = 'right'; ctx.fillText(l, PL - 6, y + 4); });
+  else if (U.mode === 'mood') [[1, '+1 positive'], [0, '0'], [-1, '−1 negative']].forEach(([v, l]) => { const y = Y(0.5 - 0.46 * v); line(PL, y, PL + PW, y); ctx.textAlign = 'right'; ctx.fillText(l, PL - 6, y + 4); });
   else if (U.mode === 'sender') [[0.25, 'Ich'], [0.75, CONTACT]].forEach(([v, l]) => { ctx.textAlign = 'right'; ctx.fillText(clip(l, 8), PL - 6, Y(v) + 4); line(PL, Y(v < .5 ? .5 : 1) , PL + PW, Y(v < .5 ? .5 : 1)); });
-  else if (U.mode === 'topic') { const lanes = liveTopics(), K = lanes.length + 1; for (let j = 0; j < K; j++) { const y = Y((j + 0.5) / K); line(PL, Y(j / K), PL + PW, Y(j / K), 0); ctx.textAlign = 'right'; ctx.fillText(clip(j < lanes.length ? topicLabel(D.topics[lanes[j]]) : 'ohne Thema', 9), PL - 6, y + 4); } }
-  else if (U.mode === 'length') [[0.97, 'kurz'], [0.03, 'lang']].forEach(([v, l]) => { ctx.textAlign = 'right'; ctx.fillText(l, PL - 6, Y(v) + 4); });
+  else if (U.mode === 'topic') { const lanes = liveTopics(), K = lanes.length + 1; for (let j = 0; j < K; j++) { const y = Y((j + 0.5) / K); line(PL, Y(j / K), PL + PW, Y(j / K), 0); ctx.textAlign = 'right'; ctx.fillText(clip(j < lanes.length ? topicLabel(D.topics[lanes[j]]) : 'no topic', 9), PL - 6, y + 4); } }
+  else if (U.mode === 'length') [[0.97, 'short'], [0.03, 'long']].forEach(([v, l]) => { ctx.textAlign = 'right'; ctx.fillText(l, PL - 6, Y(v) + 4); });
   // x labels
   ctx.textAlign = 'center';
   if (dateAxis) {
@@ -450,7 +474,7 @@ function draw() {
   for (const p of S.pins) { const i = idIdx.get(String(p.n)); if (i == null || !mask[i]) continue; c.strokeStyle = '#ffb86b'; c.lineWidth = 2; c.beginPath(); c.arc(X(cx[i]), Y(cy[i]), r + 6, 0, 6.2832); c.stroke(); }
   c.strokeStyle = '#ffd166'; c.lineWidth = 1.5;
   for (const i of U.hl) { if (!mask[i]) continue; c.beginPath(); c.arc(X(cx[i]), Y(cy[i]), r + 4, 0, 6.2832); c.stroke(); }
-  for (const [i, col, w] of [[U.hover, '#fff', 1], [U.sel, '#7cc4ff', 2.5]]) { if (i < 0) continue; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(X(cx[i]), Y(cy[i]), r + 4, 0, 6.2832); c.stroke(); }
+  for (const [i, col, w] of [[U.hover, '#fff', 1], [U.sel, '#ffffff', 2.5]]) { if (i < 0) continue; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(X(cx[i]), Y(cy[i]), r + 4, 0, 6.2832); c.stroke(); }
   c.restore();
 }
 function drawStrip() { if (U.mode === 'graph') return; // mood + volume over the whole period; rectangle = current viewport
@@ -458,7 +482,7 @@ function drawStrip() { if (U.mode === 'graph') return; // mood + volume over the
   const nb = Math.max(20, Math.min(400, W >> 1)), cnt = new Float32Array(nb), sum = new Float32Array(nb), ns = new Float32Array(nb), neg = new Float32Array(nb);
   for (let j = 0; j < nVis; j++) { const i = vis[j], b = Math.min(nb - 1, (dateX(i) * nb) | 0); cnt[b]++; if (M.ms[i] != null) { sum[b] += M.ms[i]; ns[b]++; } }
   const mx = Math.max(1, ...cnt), bw = (W - PL - PR) / nb, base = H - 4, mh = H - 18;
-  c.fillStyle = '#98a0b3'; c.font = '10px system-ui,sans-serif'; c.textAlign = 'right'; c.fillText('Stimmung', PL - 6, 14); c.fillText('Menge', PL - 6, H - 8);
+  c.fillStyle = '#98a0b3'; c.font = '10px system-ui,sans-serif'; c.textAlign = 'right'; c.fillText('Mood', PL - 6, 14); c.fillText('Volume', PL - 6, H - 8);
   for (let b = 0; b < nb; b++) {
     const x = PL + b * bw; c.fillStyle = '#2b3341'; const hh = cnt[b] / mx * (mh * 0.5); c.fillRect(x, base - hh, Math.max(1, bw - 0.5), hh);
     if (ns[b]) { const m = sum[b] / ns[b]; c.fillStyle = MOOD_COL[m < -0.5 ? 1 : m < -0.15 ? 2 : m <= 0.15 ? 3 : m <= 0.5 ? 4 : 5]; const y = 6 + (1 - (m + 1) / 2) * (mh * 0.5); c.fillRect(x, y, Math.max(1, bw - 0.5), 3); }
@@ -466,7 +490,7 @@ function drawStrip() { if (U.mode === 'graph') return; // mood + volume over the
   c.strokeStyle = '#3a4252'; c.beginPath(); c.moveTo(PL, 6 + mh * 0.25 + 1.5); c.lineTo(W - PR, 6 + mh * 0.25 + 1.5); c.stroke();
   if (U.mode !== 'week') {
     const x0 = PL + Math.max(0, view.vx) * (W - PL - PR), x1 = PL + Math.min(1, view.vx + PW / view.kx) * (W - PL - PR);
-    c.fillStyle = 'rgba(124,196,255,.16)'; c.strokeStyle = '#7cc4ff'; c.fillRect(x0, 0, Math.max(2, x1 - x0), H); c.strokeRect(x0 + .5, .5, Math.max(2, x1 - x0) - 1, H - 1);
+    c.fillStyle = 'rgba(255,255,255,.10)'; c.strokeStyle = '#d8d8d8'; c.fillRect(x0, 0, Math.max(2, x1 - x0), H); c.strokeRect(x0 + .5, .5, Math.max(2, x1 - x0) - 1, H - 1);
   }
   if (U.sel >= 0 && mask[U.sel]) { const x = PL + dateX(U.sel) * (W - PL - PR); c.fillStyle = '#ffd166'; c.fillRect(x - 1, 0, 2, H); }
 }
@@ -535,20 +559,20 @@ new ResizeObserver(() => { const old = [PW, PH], ow = CW, oh = CH; resize(); gRe
 // ---------------------------------------------------------------- top bar
 function build_ui_top() {
   top.textContent = '';
-  const modes = [['graph', 'Graph'], ['time', 'Zeit'], ['week', 'Wochentag × Stunde'], ['mood', 'Stimmung'], ['topic', 'Themen'], ['sender', 'Sender'], ['length', 'Länge']];
+  const modes = [['graph', 'Graph'], ['time', 'Time'], ['week', 'Weekday × hour'], ['mood', 'Mood'], ['topic', 'Topics'], ['sender', 'Sender'], ['length', 'Length']];
   const file = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: ev => importState(ev.target.files[0]) });
-  put(top, h('h1', null, 'Chat-Explorer · ' + CONTACT),
-    h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Anordnung'), modes.map(([k, l]) => h('button', { class: U.mode === k ? 'on' : '', onclick: () => setMode(k) }, l))),
-    U.mode === 'graph' ? gColorSel() : h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Farbe'), h('select', { onchange: ev => { U.colorBy = ev.target.value; colorize(); requestDraw(); } },
-      [['topic', 'Thema'], ['mood', 'Stimmung'], ['sender', 'Sender']].map(([k, l]) => h('option', { value: k, selected: U.colorBy === k }, l)))),
-    h('div', { class: 'grp' }, h('button', { onclick: () => (U.mode === 'graph' ? gFit(true) : resetView(true)), title: 'Doppelklick auf die Karte geht auch' }, 'Ansicht zurücksetzen')),
-    h('div', { class: 'grp' }, h('button', { onclick: exportState }, 'Zustand exportieren'), h('button', { onclick: () => file.click() }, 'Importieren'), file, h('button', { onclick: saveHtml }, 'Als HTML speichern')),
-    h('span', { id: 'warn' }, 'Enthält private Chat-Texte. Nicht weitergeben.'));
+  put(top, h('h1', null, 'Chat explorer · ' + CONTACT), h('button', { class: 'palbtn', title: 'Command palette: search and jump to anything', onclick: () => openPalette() }, 'Search ', h('kbd', null, 'Ctrl K')),
+    h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Layout'), modes.map(([k, l]) => h('button', { class: U.mode === k ? 'on' : '', onclick: () => setMode(k) }, l))),
+    U.mode === 'graph' ? gColorSel() : h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Colour by'), h('select', { onchange: ev => { U.colorBy = ev.target.value; colorize(); requestDraw(); } },
+      [['topic', 'Topic'], ['mood', 'Mood'], ['sender', 'Sender']].map(([k, l]) => h('option', { value: k, selected: U.colorBy === k }, l)))),
+    h('div', { class: 'grp' }, h('button', { onclick: () => (U.mode === 'graph' ? gFit(true) : resetView(true)), title: 'Double-click on the map works too' }, 'Reset view')),
+    h('div', { class: 'grp' }, h('button', { onclick: exportState }, 'Export state'), h('button', { onclick: () => file.click() }, 'Import'), file, h('button', { onclick: saveHtml }, 'Save as HTML')),
+    h('span', { id: 'warn' }, 'Contains private chat text. Do not share.'));
 }
-function exportState() { persist(); download('explorer-zustand.json', stateJson(), 'application/json'); }
+function exportState() { persist(); download('explorer-state.json', stateJson(), 'application/json'); }
 function importState(f) {
   if (!f) return; const r = new FileReader();
-  r.onload = () => { try { const o = JSON.parse(r.result); if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('kein Objekt'); S = Object.assign(emptyState(), o); delete S.reportId; GS = S.graph = normGraph(S.graph); persist(); recomputeTopics(); setMode(U.mode, true); rebuild(); buildLeft(); renderRight(); } catch (err) { alert('Import fehlgeschlagen: ' + err.message); } };
+  r.onload = () => { try { const o = JSON.parse(r.result); if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('not an object'); S = Object.assign(emptyState(), o); delete S.reportId; GS = S.graph = normGraph(S.graph); persist(); recomputeTopics(); setMode(U.mode, true); rebuild(); buildLeft(); renderRight(); } catch (err) { alert('Import failed: ' + err.message); } };
   r.readAsText(f);
 }
 function saveHtml() {
@@ -559,7 +583,7 @@ function saveHtml() {
 
 // ---------------------------------------------------------------- left panel (filters, topics, edges)
 let countEl;
-function updateCounts() { if (countEl) countEl.textContent = nVis.toLocaleString('de-DE') + ' von ' + N.toLocaleString('de-DE') + ' Nachrichten sichtbar'; }
+function updateCounts() { if (countEl) countEl.textContent = nVis.toLocaleString('en-GB') + ' of ' + N.toLocaleString('en-GB') + ' messages visible'; }
 function buildLeft() {
   left.textContent = ''; const f = U.f;
   const on = (k, num) => ev => { f[k] = num ? +ev.target.value : ev.target.value; rebuildSoon(); };
@@ -568,18 +592,18 @@ function buildLeft() {
     h('div', { class: 'row' }, h('label', null, 'Von ', h('input', { type: 'date', value: f.from, onchange: on('from') }))),
     h('div', { class: 'row' }, h('label', null, 'Bis ', h('input', { type: 'date', value: f.to, onchange: on('to') }))),
     h('div', { class: 'row' }, h('select', { onchange: on('sender') }, h('option', { value: '' }, 'Alle Absender'), h('option', { value: '0', selected: f.sender === '0' }, 'Ich'), h('option', { value: '1', selected: f.sender === '1' }, CONTACT))),
-    h('div', { class: 'row' }, h('label', null, 'Stimmung von ', h('input', { type: 'number', min: -1, max: 1, step: 0.1, value: f.mmin, style: 'width:56px', onchange: on('mmin', 1) })), h('label', null, ' bis ', h('input', { type: 'number', min: -1, max: 1, step: 0.1, value: f.mmax, style: 'width:56px', onchange: on('mmax', 1) }))),
-    h('div', { class: 'row' }, h('select', { onchange: on('topic') }, h('option', { value: '' }, 'Alle Themen'), liveTopics().map(k => h('option', { value: k, selected: f.topic === String(k) }, topicLabel(D.topics[k]))))),
+    h('div', { class: 'row' }, h('label', null, 'Mood from ', h('input', { type: 'number', min: -1, max: 1, step: 0.1, value: f.mmin, style: 'width:56px', onchange: on('mmin', 1) })), h('label', null, ' to ', h('input', { type: 'number', min: -1, max: 1, step: 0.1, value: f.mmax, style: 'width:56px', onchange: on('mmax', 1) }))),
+    h('div', { class: 'row' }, h('select', { onchange: on('topic') }, h('option', { value: '' }, 'All topics'), liveTopics().map(k => h('option', { value: k, selected: f.topic === String(k) }, topicLabel(D.topics[k]))))),
     allFlags.length ? h('div', { class: 'row' }, h('select', { onchange: on('flag') }, h('option', { value: '' }, 'Alle Arten'), allFlags.map(x => h('option', { value: x, selected: f.flag === x }, x)))) : null,
-    h('div', { class: 'row' }, h('label', null, 'Mindestlänge ', h('input', { type: 'number', min: 0, value: f.minLen, style: 'width:64px', onchange: on('minLen', 1) }))),
-    h('div', { class: 'row' }, h('input', { type: 'search', placeholder: 'Textsuche (auch Notizen)', value: f.q, oninput: on('q') })),
-    h('div', { class: 'row' }, h('button', { onclick: () => { U.f = { from: '', to: '', sender: '', mmin: -1, mmax: 1, topic: '', flag: '', minLen: 0, q: '' }; buildLeft(); rebuild(); } }, 'Filter zurücksetzen')),
-    h('h3', null, 'Kanten'),
+    h('div', { class: 'row' }, h('label', null, 'Minimum length ', h('input', { type: 'number', min: 0, value: f.minLen, style: 'width:64px', onchange: on('minLen', 1) }))),
+    h('div', { class: 'row' }, h('input', { type: 'search', placeholder: 'Text search (notes included)', value: f.q, oninput: on('q') })),
+    h('div', { class: 'row' }, h('button', { onclick: () => { U.f = { from: '', to: '', sender: '', mmin: -1, mmax: 1, topic: '', flag: '', minLen: 0, q: '' }; buildLeft(); rebuild(); } }, 'Reset filters')),
+    h('h3', null, 'Links'),
     D.edgeKinds.map((k, j) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: U.kinds[j], onchange: ev => { U.kinds[j] = ev.target.checked; requestDraw(); } }),
       h('span', { style: 'color:' + KIND_COLOR[j] }, '●'), KIND_LABEL[k] || k, h('span', { class: 'dim small' }, ' (' + D.edges.filter(e => e[2] === j).length + ')'))),
-    h('div', { class: 'hint' }, 'Kanten der gewählten Nachricht werden immer gezeigt.'),
-    h('h3', null, 'Themen'), topicList(),
-    h('div', { class: 'hint' }, 'Bedienung: Mausrad zoomt (Umschalt = nur Zeit, Alt = nur Höhe), Ziehen verschiebt, Doppelklick setzt zurück, Pfeiltasten springen zur nächsten Nachricht.'));
+    h('div', { class: 'hint' }, 'Links of the selected message are always shown.'),
+    h('h3', null, 'Topics'), topicList(),
+    h('div', { class: 'hint' }, 'Controls: wheel zooms (Shift = time only, Alt = height only), drag pans, double-click resets, arrow keys jump to the next message.'));
 }
 function topicList() {
   const cnt = new Int32Array(D.topics.length); for (let i = 0; i < N; i++) if (effT[i] >= 0) cnt[effT[i]]++;
@@ -588,10 +612,10 @@ function topicList() {
     const st = tState(t.id), merged = st.mergedInto, row = h('div', { class: 'topic' + (st.hidden ? ' hid' : '') });
     const upd = patch => topicPatch(t.id, patch);
     row.append(h('input', { type: 'color', value: topicColor(t, k).length === 7 ? topicColor(t, k) : '#888888', onchange: ev => { upd({ color: ev.target.value }); colorize(); if (U.mode === 'graph') gRecolor(); requestDraw(); } }),
-      h('input', { type: 'text', value: topicLabel(t), title: 'Thema umbenennen', onchange: ev => { upd({ label: ev.target.value || t.label }); buildLeft(); requestDraw(); } }),
-      merged ? h('button', { title: 'Zusammenführung aufheben', onclick: () => { upd({ mergedInto: null }); afterTopicEdit(); } }, '↩') : h('span', { class: 'n' }, String(cnt[k])),
-      h('button', { title: st.hidden ? 'Einblenden' : 'Ausblenden', class: st.hidden ? 'on' : '', onclick: () => { upd({ hidden: !st.hidden }); afterTopicEdit(); } }, st.hidden ? '○' : '●'));
-    if (!merged) row.append(h('select', { title: 'Mit anderem Thema zusammenführen', style: 'width:26px', onchange: ev => { if (ev.target.value) { upd({ mergedInto: ev.target.value }); afterTopicEdit(); } } },
+      h('input', { type: 'text', value: topicLabel(t), title: 'Rename topic', onchange: ev => { upd({ label: ev.target.value || t.label }); buildLeft(); requestDraw(); } }),
+      merged ? h('button', { title: 'Undo merge', onclick: () => { upd({ mergedInto: null }); afterTopicEdit(); } }, '↩') : h('span', { class: 'n' }, String(cnt[k])),
+      h('button', { title: st.hidden ? 'Show' : 'Hide', class: st.hidden ? 'on' : '', onclick: () => { upd({ hidden: !st.hidden }); afterTopicEdit(); } }, st.hidden ? '○' : '●'));
+    if (!merged) row.append(h('select', { title: 'Merge with another topic', style: 'width:26px', onchange: ev => { if (ev.target.value) { upd({ mergedInto: ev.target.value }); afterTopicEdit(); } } },
       h('option', { value: '' }, '⇢'), liveTopics().filter(j => j !== k).map(j => h('option', { value: D.topics[j].id }, 'in ' + topicLabel(D.topics[j])))));
     box.append(row);
   });
@@ -600,37 +624,40 @@ function topicList() {
 function afterTopicEdit() { recomputeTopics(); if (U.mode === 'graph') { gBuild(); gPanel(); wake(0.5); } if (U.f.topic !== '' && resolveTopic(+U.f.topic) !== +U.f.topic) U.f.topic = ''; setMode(U.mode, true); rebuild(); buildLeft(); renderRight(); }
 
 // ---------------------------------------------------------------- right panel
-const tabs = [['msg', 'Nachricht'], ['find', 'Befunde'], ['ins', 'Erkenntnisse'], ['stats', 'Statistik']];
+const tabs = [['msg', 'Message'], ['find', 'Findings'], ['ins', 'Insights'], ['stats', 'Statistics']];
+if (IMG.size) tabs.splice(1, 0, ['img', 'Images']);
+tabs.splice(tabs.length - 1, 0, ['dyn', 'Dynamics']);
 function renderRight() {
   right.textContent = '';
   put(right, h('div', { class: 'tab' }, tabs.map(([k, l]) => h('button', { class: U.tab === k ? 'on' : '', onclick: () => { U.tab = k; renderRight(); } }, l))));
-  if (U.tab === 'msg') panelMsg(); else if (U.tab === 'find') panelFind(); else if (U.tab === 'ins') panelIns(); else panelStats();
+  if (U.tab === 'msg') panelMsg(); else if (U.tab === 'img') panelImages(); else if (U.tab === 'dyn') panelDynamics(); else if (U.tab === 'find') panelFind(); else if (U.tab === 'ins') panelIns(); else panelStats();
 }
 function msgLine(i, sel) {
   const r = evByMsg.get(i);
   const el = h('div', { class: 'msg ' + (M.s[i] ? 'contact' : 'me') + (sel ? ' sel' : ''), onclick: () => focusMsg(i) },
-    h('span', { class: 'meta' }, who(i) + ' · ' + fmt(ts[i]) + (sel && M.ms[i] != null ? ' · Stimmung ' + (M.ml[i] !== undefined && D.moodLabels[M.ml[i]] ? D.moodLabels[M.ml[i]] + ' ' : '') + M.ms[i].toFixed(2) : '')),
+    h('span', { class: 'meta' }, who(i) + ' · ' + fmt(ts[i]) + (sel && M.ms[i] != null ? ' · mood ' + (M.ml[i] !== undefined && D.moodLabels[M.ml[i]] ? D.moodLabels[M.ml[i]] + ' ' : '') + M.ms[i].toFixed(2) : '')),
     marked(M.text[i], r && sel ? r.map(x => [x[0], x[1]]) : r ? r.map(x => [x[0], x[1]]) : null));
   return el;
 }
 function panelMsg() {
   if (U.mode === 'graph' && U.gkey) return panelNode();
-  const i = U.sel; if (i < 0) { put(right, h('p', { class: 'dim' }, 'Klicke auf einen Punkt (Knoten) in der Karte, um die Nachricht mit ihrem Umfeld zu sehen. Pfeiltasten springen zur vorherigen bzw. nächsten Nachricht.')); return; }
+  const i = U.sel; if (i < 0) { put(right, h('p', { class: 'dim' }, 'Click a point (node) on the map to see the message with its context. Arrow keys jump to the previous or next message.')); return; }
   const r = rk[i], n = U.ctx, t = effT[i] >= 0 ? D.topics[effT[i]] : null;
   put(right, h('div', { class: 'row' }, h('span', { class: 'chip' }, who(i)), h('span', { class: 'chip' }, fmt(ts[i])), t ? h('span', { class: 'chip', style: 'color:' + topicColor(t, effT[i]) }, topicLabel(t)) : null,
-    M.ms[i] != null ? h('span', { class: 'chip' }, (D.moodLabels[M.ml[i]] || 'Stimmung') + ' ' + M.ms[i].toFixed(2)) : null, M.flags[i].map(x => h('span', { class: 'chip' }, x))),
-    h('div', { class: 'row' }, h('label', null, 'Umfeld ± ', h('input', { type: 'number', min: 0, max: 50, value: n, style: 'width:56px', onchange: ev => { U.ctx = Math.max(0, Math.min(50, +ev.target.value || 0)); renderRight(); } }))));
+    M.ms[i] != null ? h('span', { class: 'chip' }, (D.moodLabels[M.ml[i]] || 'Mood') + ' ' + M.ms[i].toFixed(2)) : null, M.flags[i].map(x => h('span', { class: 'chip' }, x))),
+    h('div', { class: 'row' }, h('label', null, 'Context ± ', h('input', { type: 'number', min: 0, max: 50, value: n, style: 'width:56px', onchange: ev => { U.ctx = Math.max(0, Math.min(50, +ev.target.value || 0)); renderRight(); } }))));
+  if (IMG.has(i)) put(right, imgCard(i));
   const win = h('div'); for (let k = Math.max(0, r - n); k <= Math.min(N - 1, r + n); k++) win.append(msgLine(ord[k], ord[k] === i)); put(right, win);
   const id = M.id[i], tags = S.tags[id] || [];
-  put(right, h('h3', null, 'Notiz'), h('textarea', { value: S.notes[id] || '', placeholder: 'Eigene Notiz zu dieser Nachricht', oninput: ev => { if (ev.target.value) S.notes[id] = ev.target.value; else delete S.notes[id]; persist(); requestDraw(); } }),
-    h('div', { class: 'row' }, h('button', { class: S.pins.some(p => String(p.n) === id) ? 'on' : '', onclick: () => { if (S.pins.some(p => String(p.n) === id)) S.pins = S.pins.filter(p => String(p.n) !== id); else S.pins.push({ n: +id, text: M.text[i].slice(0, 100), ts: ts[i] }); persist(); renderRight(); requestDraw(); } }, S.pins.some(p => String(p.n) === id) ? 'Anheftung lösen' : 'Nachricht anheften')),
+  put(right, h('h3', null, 'Note'), h('textarea', { value: S.notes[id] || '', placeholder: 'Your note on this message', oninput: ev => { if (ev.target.value) S.notes[id] = ev.target.value; else delete S.notes[id]; persist(); requestDraw(); } }),
+    h('div', { class: 'row' }, h('button', { class: S.pins.some(p => String(p.n) === id) ? 'on' : '', onclick: () => { if (S.pins.some(p => String(p.n) === id)) S.pins = S.pins.filter(p => String(p.n) !== id); else S.pins.push({ n: +id, text: M.text[i].slice(0, 100), ts: ts[i] }); persist(); renderRight(); requestDraw(); } }, S.pins.some(p => String(p.n) === id) ? 'Unpin' : 'Pin message')),
     h('h3', null, 'Tags'), h('input', { type: 'text', value: tags.join(', '), placeholder: 'kommagetrennt', onchange: ev => { const a = ev.target.value.split(',').map(s => s.trim()).filter(Boolean); if (a.length) S.tags[id] = a; else delete S.tags[id]; persist(); requestDraw(); } }));
   const refs = refByMsg.get(i) || [];
-  if (refs.length) put(right, h('h3', null, 'Zitiert von Befunden'), refs.map(rf => h('div', null, h('span', { class: 'chip' }, 'Befund'), h('a', { href: '#', style: 'color:var(--acc)', onclick: ev => { ev.preventDefault(); U.tab = 'find'; renderRight(); const el = document.getElementById(cardId(rf.id)); if (el) el.scrollIntoView({ block: 'center' }); } }, rf.label))));
+  if (refs.length) put(right, h('h3', null, 'Cited by findings'), refs.map(rf => h('div', null, h('span', { class: 'chip' }, 'Finding'), h('a', { href: '#', style: 'color:var(--acc)', onclick: ev => { ev.preventDefault(); U.tab = 'find'; renderRight(); const el = document.getElementById(cardId(rf.id)); if (el) el.scrollIntoView({ block: 'center' }); } }, rf.label))));
   const links = D.edges.filter(e => e[0] === i || e[1] === i);
-  if (links.length) { put(right, h('h3', null, 'Verbindungen nach Art (' + links.length + ')'));
+  if (links.length) { put(right, h('h3', null, 'Links by kind (' + links.length + ')'));
     for (const kd of [...new Set(links.map(e => e[2]))]) { const ls = links.filter(e => e[2] === kd); put(right, h('div', { class: 'small', style: 'color:' + KIND_COLOR[kd] + ';margin-top:6px' }, '● ' + (KIND_LABEL[D.edgeKinds[kd]] || D.edgeKinds[kd]) + ' (' + ls.length + ')'),
-      ls.slice(0, 8).map(e => { const o = e[0] === i ? e[1] : e[0]; return h('div', { class: 'msg', style: 'border-left-color:' + KIND_COLOR[e[2]], onclick: () => focusMsg(o) }, h('span', { class: 'meta' }, (KIND_LABEL[D.edgeKinds[e[2]]] || D.edgeKinds[e[2]]) + (e[0] === i ? ' → ' : ' ← ') + fmt(ts[o]) + (e[3] != null ? ' · ' + Math.abs(e[3]) + ' Tage ' + (o > i ? 'später' : 'früher') : '') + (e[5] === 'low' ? ' (schwach)' : '')), e[4] ? h('span', { class: 'meta' }, e[4]) : null, clip(M.text[o], 110)); })); } }
+      ls.slice(0, 8).map(e => { const o = e[0] === i ? e[1] : e[0]; return h('div', { class: 'msg', style: 'border-left-color:' + KIND_COLOR[e[2]], onclick: () => focusMsg(o) }, h('span', { class: 'meta' }, (KIND_LABEL[D.edgeKinds[e[2]]] || D.edgeKinds[e[2]]) + (e[0] === i ? ' → ' : ' ← ') + fmt(ts[o]) + (e[3] != null ? ' · ' + Math.abs(e[3]) + ' days ' + (o > i ? 'later' : 'earlier') : '') + (e[5] === 'low' ? ' (schwach)' : '')), e[4] ? h('span', { class: 'meta' }, e[4]) : null, clip(M.text[o], 110)); })); } }
 }
 const cardId = id => 'card-' + id.replace(/[^\w-]/g, '_');
 function evItem(ev, fid, counter) {
@@ -639,7 +666,7 @@ function evItem(ev, fid, counter) {
   const key = i + '@' + (sp.s), dis = (fst(fid).disagree || {})[key];
   const q = h('div', { class: 'msg', style: 'cursor:pointer', onclick: () => focusMsg(i) }, h('span', { class: 'meta' }, who(i) + ' · ' + fmt(ts[i])), (a > 0 ? '…' : ''), marked(t.slice(a, b), sp.s >= 0 ? [[sp.s - a, sp.e - a]] : null), (b < t.length ? '…' : ''));
   return h('div', { class: 'ev' + (counter ? ' counter' : '') + (dis ? ' dis' : '') }, q,
-    h('div', { class: 'acts' }, h('button', { onclick: () => focusMsg(i) }, 'Zur Nachricht'), h('button', { class: dis ? 'on' : '', onclick: () => { const o = fst(fid); o.disagree = o.disagree || {}; if (o.disagree[key]) delete o.disagree[key]; else o.disagree[key] = true; persist(); renderRight(); } }, dis ? 'Widerspruch aufheben' : 'Widerspreche')));
+    h('div', { class: 'acts' }, h('button', { onclick: () => focusMsg(i) }, 'Go to message'), h('button', { class: dis ? 'on' : '', onclick: () => { const o = fst(fid); o.disagree = o.disagree || {}; if (o.disagree[key]) delete o.disagree[key]; else o.disagree[key] = true; persist(); renderRight(); } }, dis ? 'Withdraw objection' : 'I disagree')));
 }
 function evList(list, fid, counter, title) {
   const items = list.map(ev => evItem(ev, fid, counter)).filter(Boolean); if (!items.length) return null;
@@ -652,19 +679,19 @@ function hlButton(list, fid) {
 let onlyPinned = false;
 function panelFind() {
   const fs = D.findings.slice().sort((a, b) => isPinned('f:' + b.id) - isPinned('f:' + a.id));
-  put(right, h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: onlyPinned, onchange: ev => { onlyPinned = ev.target.checked; renderRight(); } }), 'nur angeheftete'),
-    h('div', { class: 'hint' }, 'Belege stammen aus dem Chat; gelb markiert ist die zitierte Stelle. Befunde sind Deutungen und können falsch sein.'));
-  if (!fs.length) put(right, h('p', { class: 'dim' }, 'Keine Befunde in diesen Daten.'));
+  put(right, h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: onlyPinned, onchange: ev => { onlyPinned = ev.target.checked; renderRight(); } }), 'pinned only'),
+    h('div', { class: 'hint' }, 'Evidence comes from the chat; the quoted part is highlighted. Findings are interpretations and can be wrong.'));
+  if (!fs.length) put(right, h('p', { class: 'dim' }, 'No findings in this data.'));
   for (const f of fs) {
     const fid = 'f:' + f.id, st = fst(fid), pn = isPinned(fid); if (onlyPinned && !pn) continue;
     put(right, h('div', { class: 'card ' + (f.cls === 'stated' ? '' : 'interp') + (pn ? ' pin' : ''), id: cardId(fid) },
       h('div', { class: 'row' }, h('input', { type: 'text', value: st.title || f.title, style: 'font-weight:600', onchange: ev => { st.title = ev.target.value || f.title; persist(); } }),
-        h('button', { class: pn ? 'on' : '', title: 'Anheften', onclick: () => { togglePin(fid); renderRight(); } }, pn ? '★' : '☆')),
-      h('div', { class: 'row' }, h('span', { class: 'chip' }, f.cls === 'stated' ? 'Im Chat gesagt' : 'Deutung (unsicher)'), f.section ? h('span', { class: 'chip' }, f.section) : null),
+        h('button', { class: pn ? 'on' : '', title: 'Pin', onclick: () => { togglePin(fid); renderRight(); } }, pn ? '★' : '☆')),
+      h('div', { class: 'row' }, h('span', { class: 'chip' }, f.cls === 'stated' ? 'Said in the chat' : 'Interpretation (uncertain)'), f.section ? h('span', { class: 'chip' }, f.section) : null),
       h('div', { class: 'claim' }, f.claim || ''), f.alternative ? h('div', { class: 'small dim' }, 'Andere Lesart: ' + f.alternative) : null, f.confidence != null ? h('div', { class: 'row' }, h('span', { class: 'chip ' + f.confidence }, 'Sicherheit: ' + (CONF_DE[f.confidence] || f.confidence))) : null,
       h('div', { class: 'row' }, hlButton((f.evidence || []).concat(counterOf(f)), fid)),
-      evList(f.evidence || [], fid, false, 'Belege'), evList(counterOf(f), fid, true, 'Gegenbelege'),
-      h('textarea', { value: st.notes || '', placeholder: 'Notizen zum Befund', oninput: ev => { st.notes = ev.target.value; persist(); } })));
+      evList(f.evidence || [], fid, false, 'Evidence'), evList(counterOf(f), fid, true, 'Counter-evidence'),
+      h('textarea', { value: st.notes || '', placeholder: 'Notes on this finding', oninput: ev => { st.notes = ev.target.value; persist(); } })));
   }
 }
 // small helpers for optional fields
@@ -675,7 +702,7 @@ function sparkline(v, label) { // a series: [{value|z|score|level}] or numbers
   const ok = pts.filter(x => x != null); if (ok.length < 2) return null;
   const c = h('canvas', { class: 'statcv', style: 'height:56px' }), w = Math.max(200, right.clientWidth - 40);
   c.width = w * dpr; c.height = 56 * dpr; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const lo = Math.min(...ok), hi = Math.max(...ok), sp = hi - lo || 1; x.strokeStyle = '#7cc4ff'; x.lineWidth = 1.5; x.beginPath(); let pen = false;
+  const lo = Math.min(...ok), hi = Math.max(...ok), sp = hi - lo || 1; x.strokeStyle = '#e8e8e8'; x.lineWidth = 1.5; x.beginPath(); let pen = false;
   pts.forEach((p, j) => { if (p == null) { pen = false; return; } const px = 6 + j * (w - 12) / (pts.length - 1), py = 48 - (p - lo) / sp * 40; if (pen) x.lineTo(px, py); else x.moveTo(px, py); pen = true; }); x.stroke();
   return h('div', null, h('div', { class: 'small dim' }, label), c);
 }
@@ -697,20 +724,20 @@ function computeStats() {
 function sizeCv(c, hgt) { const w = right.clientWidth - 20; c.width = w * dpr; c.height = hgt * dpr; c.style.height = hgt + 'px'; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.font = '11px system-ui,sans-serif'; return [x, w, hgt]; }
 function panelStats(ir) {
   const st = computeStats(), c1 = h('canvas', { class: 'statcv' }), c2 = h('canvas', { class: 'statcv' }), c3 = h('canvas', { class: 'statcv' });
-  put(right, ir ? null : h('div', { class: 'hint' }, U.mode === 'graph' ? 'Statistiken gelten für die im Graph sichtbaren Nachrichten.' : 'Statistiken gelten für die aktuell gefilterten Nachrichten.'), ir ? null : h('h3', null, st.bucket > 86400 ? 'Nachrichten pro Woche' : 'Nachrichten pro Tag'), ir ? null : c1,
-    h('h3', null, 'Wer beginnt ein Gespräch (Pause > 6 h)'), c2, h('h3', null, 'Antwortzeit (Median / 90 %), Minuten'), c3);
+  put(right, ir ? null : h('div', { class: 'hint' }, U.mode === 'graph' ? 'Statistics cover the messages visible in the graph.' : 'Statistics cover the currently filtered messages.'), ir ? null : h('h3', null, st.bucket > 86400 ? 'Messages per week' : 'Messages per day'), ir ? null : c1,
+    h('h3', null, 'Who starts a conversation (gap > 6 h)'), c2, h('h3', null, 'Reply time (median / 90 %), minutes'), c3);
   let [x, w, hh] = sizeCv(c1, 150); const keys = [...st.days.keys()].sort((a, b) => a - b);
   if (!ir && keys.length) {
     const k0 = keys[0], k1 = keys[keys.length - 1], nb = k1 - k0 + 1, bw = (w - 30) / nb; let mx = 1; st.days.forEach(d => { mx = Math.max(mx, d[0] + d[1]); });
-    keys.forEach(k => { const d = st.days.get(k), xx = 26 + (k - k0) * bw, h0 = d[0] / mx * (hh - 20), h1 = d[1] / mx * (hh - 20); x.fillStyle = '#7cc4ff'; x.fillRect(xx, hh - 6 - h0, Math.max(1, bw - 0.4), h0); x.fillStyle = '#c79bff'; x.fillRect(xx, hh - 6 - h0 - h1, Math.max(1, bw - 0.4), h1); });
-    x.fillStyle = '#98a0b3'; x.fillText(String(mx), 2, 12); x.fillText(new Date((tmin + k0 * st.bucket) * 1000).toLocaleDateString('de-DE'), 26, hh - 24 > 0 ? 12 : 12);
-    x.textAlign = 'right'; x.fillText(new Date((tmin + k1 * st.bucket) * 1000).toLocaleDateString('de-DE'), w, 12);
+    keys.forEach(k => { const d = st.days.get(k), xx = 26 + (k - k0) * bw, h0 = d[0] / mx * (hh - 20), h1 = d[1] / mx * (hh - 20); x.fillStyle = '#e8e8e8'; x.fillRect(xx, hh - 6 - h0, Math.max(1, bw - 0.4), h0); x.fillStyle = '#7c7c7c'; x.fillRect(xx, hh - 6 - h0 - h1, Math.max(1, bw - 0.4), h1); });
+    x.fillStyle = '#98a0b3'; x.fillText(String(mx), 2, 12); x.fillText(new Date((tmin + k0 * st.bucket) * 1000).toLocaleDateString('en-GB'), 26, hh - 24 > 0 ? 12 : 12);
+    x.textAlign = 'right'; x.fillText(new Date((tmin + k1 * st.bucket) * 1000).toLocaleDateString('en-GB'), w, 12);
   }
   [x, w, hh] = sizeCv(c2, 70); const tot = Math.max(1, st.init[0] + st.init[1]);
-  [['Ich', st.init[0], '#7cc4ff'], [CONTACT, st.init[1], '#c79bff']].forEach(([l, v, col], j) => { x.fillStyle = col; x.fillRect(80, 8 + j * 28, (w - 130) * v / tot, 18); x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 21 + j * 28); x.textAlign = 'left'; x.fillText(v + ' (' + Math.round(100 * v / tot) + ' %)', 84 + (w - 130) * v / tot, 21 + j * 28); });
+  [['Ich', st.init[0], '#e8e8e8'], [CONTACT, st.init[1], '#7c7c7c']].forEach(([l, v, col], j) => { x.fillStyle = col; x.fillRect(80, 8 + j * 28, (w - 130) * v / tot, 18); x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 21 + j * 28); x.textAlign = 'left'; x.fillText(v + ' (' + Math.round(100 * v / tot) + ' %)', 84 + (w - 130) * v / tot, 21 + j * 28); });
   [x, w, hh] = sizeCv(c3, 90); const mxr = Math.max(1, ...st.res.map(r => r.p90 || 0));
-  [['Ich', st.res[0], '#7cc4ff'], [CONTACT, st.res[1], '#c79bff']].forEach(([l, r, col], j) => {
-    x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 24 + j * 38); if (r.med == null) { x.textAlign = 'left'; x.fillText('keine Daten', 84, 24 + j * 38); return; }
+  [['Ich', st.res[0], '#e8e8e8'], [CONTACT, st.res[1], '#7c7c7c']].forEach(([l, r, col], j) => {
+    x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 24 + j * 38); if (r.med == null) { x.textAlign = 'left'; x.fillText('no data', 84, 24 + j * 38); return; }
     x.fillStyle = '#3a4252'; x.fillRect(80, 10 + j * 38, (w - 130) * r.p90 / mxr, 8); x.fillStyle = col; x.fillRect(80, 10 + j * 38, (w - 130) * r.med / mxr, 18);
     x.fillStyle = '#e4e7ee'; x.textAlign = 'left'; x.fillText(r.med.toFixed(1) + ' / ' + r.p90.toFixed(1) + '  (n=' + r.n + ')', 84 + (w - 130) * r.med / mxr + 4, 24 + j * 38);
   });
@@ -730,34 +757,34 @@ refByMsg.forEach((refs, i) => refs.forEach(r => ANCH[anch(r.id, r.label)].msgs.p
 const EDEG = new Int32Array(N); D.edges.forEach(e => { EDEG[e[0]]++; EDEG[e[1]]++; });
 const CONN = i => EDEG[i] + 3 * (refByMsg.has(i) ? refByMsg.get(i).length : 0);
 const GDEF = () => ({ v: 2,
-  groups: [{ q: 'typ:thema', c: '#e5484d' }, { q: 'typ:befund', c: '#4fb477' }, { q: 'typ:song', c: '#4fc6c6' }, { q: 'typ:tag', c: '#8f8f9a' },
-    { q: 'sender:ich', c: '#e5c07b' }, { q: 'sender:gegenüber', c: '#6b73e0' }],
+  groups: [{ q: 'type:topic', c: '#D55E00' }, { q: 'type:finding', c: '#009E73' }, { q: 'type:song', c: '#CC79A7' }, { q: 'type:day', c: '#8a8a8a' },
+    { q: 'sender:me', c: '#E69F00' }, { q: 'sender:them', c: '#56B4E9' }],
   on: { topics: true, msgs: true, songs: true, findings: true, days: false, orphans: N <= 8000, chain: false },
   disp: { size: 1, link: 1, label: 1.5, arrows: false, animate: !reduceMotion },
   force: { center: 0.3, repel: 40, link: 0.6, dist: 40 },
   open: { filter: true, groups: true, disp: false, force: false, topics: false },
-  from: '', to: '', sender: '', q: '', kinds: {}, fixed: {}, hidePanel: false, colorBy: 'groups', legend: true });
+  from: '', to: '', sender: '', q: '', kinds: {}, fixed: {}, hidePanel: true, colorBy: 'groups', legend: false });
 function normGraph(g) {
   const d = GDEF(); if (!g || typeof g !== 'object' || Array.isArray(g)) return d;
   for (const k of ['on', 'disp', 'force', 'open', 'kinds', 'fixed']) if (g[k] && typeof g[k] === 'object') d[k] = Object.assign(d[k], g[k]);
   if (Array.isArray(g.groups)) d.groups = g.groups.filter(x => x && typeof x.q === 'string' && /^#[0-9a-f]{6}$/i.test(x.c || '')).map(x => ({ q: x.q, c: x.c }));
   for (const k of ['from', 'to', 'sender', 'q']) if (typeof g[k] === 'string') d[k] = g[k];
   if (['groups', 'mood', 'sender', 'time', 'topic'].includes(g.colorBy)) d.colorBy = g.colorBy;
-  d.hidePanel = !!g.hidePanel; d.legend = g.legend !== false; return d;
+  if (typeof g.hidePanel === 'boolean') d.hidePanel = g.hidePanel; if (typeof g.legend === 'boolean') d.legend = g.legend; return d;
 }
 let GS = (S.graph = normGraph(S.graph));
 const persistSoon = debounce(persist, 300);
 const K_MSG = 0, K_TOP = 1, K_SONG = 2, K_FIND = 3, K_DAY = 4;
 // per link type (0 topic, 1 text/callback, 2 finding, 3 entity, 4 day, 5 reply chain, 6 day chain): rest length factor and strength factor
 const TY_D = [1, 2.6, 2.2, 2, 1.4, 0.8, 2.5], TY_S = [1, 0.25, 0.5, 0.5, 0.7, 0.8, 0.9];
-const SENDER_COL = ['#e5c07b', '#6b73e0'];
+const SENDER_COL = ['#E69F00', '#56B4E9'];
 let G = { n: 0, m: 0, key: [], kind: new Uint8Array(0), ref: new Int32Array(0), keyIdx: new Map(), nb: new Uint8Array(0), qm: new Uint8Array(0), qOn: false, qCount: 0, bucket: 86400, pal: [], bs: new Int32Array(1), bi: new Int32Array(0), vt: new Uint8Array(0) };
 const GV = { x: 0, y: 0, k: 1 }, GT = { x: 0, y: 0, k: 1 };
 const sim = { alpha: 1, target: 0, decay: 0.0228, running: false, ticks: 0, fit: true, moved: false, theta: 0.9 };
 const play = { on: false, cut: null, last: 0, dur: 14000 };
 let gIntro = 0;
 // smooth rendering: the still scene is cached in two layers (below / above the animated selection links), so the flowing dashes
-// only cost two blits; while things move and frames get slow (> 22 ms), halos, link gradients and the zoom grid pause until it stops
+// only cost two blits; while things move and frames get slow (> 22 ms), link gradients and the zoom grid pause until it stops
 let gGen = 0, gCacheGen = -1, gLay = null;
 function gLayers() {
   const w = ctx.canvas.width, h = ctx.canvas.height;
@@ -773,7 +800,7 @@ function gLayers() {
 // frame of this chat cost 20-120 ms (measured 2026-11-27), a snapshot frame two image copies.
 let gSnap = null;
 function gTakeSnap() {
-  const w = ctx.canvas.width, h = ctx.canvas.height;
+  const w = ctx.canvas.width, h = ctx.canvas.height; if (!w || !h) return;   // not laid out yet (hidden, resizing)
   if (!gSnap || gSnap.w !== w || gSnap.h !== h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; gSnap = { cv, cx: cv.getContext('2d'), w, h }; }
   const x = gSnap.cx; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(ctx.canvas, 0, 0); x.globalCompositeOperation = 'source-over';
   gSnap.gen = gGen; gSnap.x = GV.x; gSnap.y = GV.y; gSnap.k = GV.k;
@@ -788,15 +815,15 @@ function gBlit(cv, op) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1
 U.focus = [];
 const hr = k => { let x = Math.imul(k + 1, 2654435761) >>> 0; x = (x ^ (x >>> 15)) >>> 0; x = Math.imul(x, 2246822519) >>> 0; return ((x ^ (x >>> 13)) >>> 0) % 100003 / 100003; };
 let lowerText = null;
-const lowerOf = i => { if (!lowerText) lowerText = M.text.map(t => t.toLowerCase()); return lowerText[i]; };
+const lowerOf = i => { if (!lowerText) lowerText = M.text.map((t, j) => (IMG.has(j) ? t + ' ' + IMG.get(j).desc + ' ' + IMG.get(j).text : t).toLowerCase()); return lowerText[i]; };
 const kindOn = k => GS.kinds[k] !== false;
 const moodIdx = s => (s == null ? 0 : s < -0.5 ? 1 : s < -0.15 ? 2 : s <= 0.15 ? 3 : s <= 0.5 ? 4 : 5);
 const isoDay = t => { const d = new Date(t * 1000); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
-const fmtD = t => new Date(t * 1000).toLocaleDateString('de-DE');
+const fmtD = t => new Date(t * 1000).toLocaleDateString('en-GB');
 const hexRgb = c => { const v = parseInt(c.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
 function hslHex(hh, s, l) { const a = s * Math.min(l, 1 - l), f = n => { const k = (n + hh / 30) % 12, v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(255 * v).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
 
-// ---- sprites (radial gradient bodies and soft halos, cached per colour) and the background texture (drawn once)
+// ---- sprites (flat bodies with a fine outline, cached per colour) and the background texture (drawn once)
 const SPR = new Map();
 // small canvases are not GPU-resident: every drawImage from one re-uploads it (~0.1 ms each, ~120 ms for a zoomed-in frame, measured
 // 2026-11-27). An ImageBitmap stays a texture; the canvas is used until the bitmap is ready.
@@ -809,9 +836,8 @@ function sprites(col) {
   let s = SPR.get(col); if (s) return s;
   const [r, g, b] = hexRgb(/^#[0-9a-f]{6}$/i.test(col) ? col : '#8a8f98');
   const mk = (sz, fn) => { const c = document.createElement('canvas'); c.width = c.height = sz; fn(c.getContext('2d'), sz); return c; };
-  const body = mk(48, (x, z) => { const gr = x.createRadialGradient(z * 0.38, z * 0.34, z * 0.04, z / 2, z / 2, z / 2); gr.addColorStop(0, 'rgb(' + Math.min(255, r + 85) + ',' + Math.min(255, g + 85) + ',' + Math.min(255, b + 85) + ')'); gr.addColorStop(0.55, 'rgb(' + r + ',' + g + ',' + b + ')'); gr.addColorStop(1, 'rgb(' + ((r * 0.6) | 0) + ',' + ((g * 0.6) | 0) + ',' + ((b * 0.6) | 0) + ')'); x.fillStyle = gr; x.beginPath(); x.arc(z / 2, z / 2, z / 2 - 1, 0, 6.2832); x.fill(); });
-  const halo = mk(96, (x, z) => { const gr = x.createRadialGradient(z / 2, z / 2, z * 0.1, z / 2, z / 2, z / 2); gr.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',.5)'); gr.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)'); x.fillStyle = gr; x.fillRect(0, 0, z, z); });
-  s = { body, halo }; SPR.set(col, s); toBitmap(s, 'body'); toBitmap(s, 'halo'); return s;
+  const body = mk(48, (x, z) => { x.beginPath(); x.arc(z / 2, z / 2, z / 2 - 1.5, 0, 6.2832); x.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke(); });
+  s = { body }; SPR.set(col, s); toBitmap(s, 'body'); return s;
 }
 let bgC = null, bgW = 0, bgH = 0;
 function gBg() {
@@ -908,13 +934,15 @@ function parseQ(q) {
   val = val.trim().toLowerCase(); if (!val) return null;
   const msg = n => G.kind[n] === K_MSG;
   switch (key) {
-    case 'sender': { const s = /^(ich|me|i)$/.test(val) ? 0 : /^(gegen|kontakt|contact|other)/.test(val) || CONTACT.toLowerCase().includes(val) ? 1 : -1; return n => msg(n) && M.s[G.ref[n]] === s; }
+    case 'sender': { const s = /^(ich|me|i)$/.test(val) ? 0 : /^(them|they|gegen|kontakt|contact|other)/.test(val) || CONTACT.toLowerCase().includes(val) ? 1 : -1; return n => msg(n) && M.s[G.ref[n]] === s; }
     case 'topic': case 'thema': { const set = new Set(liveTopics().filter(k => topicLabel(D.topics[k]).toLowerCase().includes(val) || String(D.topics[k].id).toLowerCase() === val)); return n => (G.kind[n] === K_TOP ? set.has(G.ref[n]) : msg(n) && effT[G.ref[n]] >= 0 && set.has(effT[G.ref[n]])); }
     case 'mood': case 'stimmung': { const f = /^pos/.test(val) ? s => s > 0.15 : /^neg/.test(val) ? s => s < -0.15 : /^neu/.test(val) ? s => Math.abs(s) <= 0.15 : null; return f && (n => msg(n) && M.ms[G.ref[n]] != null && f(M.ms[G.ref[n]])); }
     case 'tag': return n => msg(n) && (S.tags[M.id[G.ref[n]]] || []).some(t => t.toLowerCase().includes(val));
+    case 'image': case 'images': case 'photo': case 'bild': case 'bilder': case 'foto': return n => msg(n) && IMG.has(G.ref[n]) && (val === '*' || (IMG.get(G.ref[n]).desc + ' ' + IMG.get(G.ref[n]).text).toLowerCase().includes(val));
     case 'finding': case 'befund': return n => (G.kind[n] === K_FIND ? ANCH[G.ref[n]].id.toLowerCase() === 'f:' + val || ANCH[G.ref[n]].id.toLowerCase() === val || ANCH[G.ref[n]].label.toLowerCase().includes(val)
       : msg(n) && (refByMsg.get(G.ref[n]) || []).some(r => r.id.toLowerCase() === 'f:' + val || r.id.toLowerCase() === val || r.label.toLowerCase().includes(val)));
-    case 'typ': { const k = /^(thema|themen|topic)/.test(val) ? K_TOP : /^(song|band)/.test(val) ? K_SONG : /^(befund|finding)/.test(val) ? K_FIND : /^(tag|woche)/.test(val) ? K_DAY : /^(nachricht|msg|message)/.test(val) ? K_MSG : -1; return n => G.kind[n] === k; }
+    // German keys and values (thema:, typ:befund, sender:ich ...) stay as aliases: saved explorer files contain them
+    case 'type': case 'typ': { const k = /^(thema|themen|topic)/.test(val) ? K_TOP : /^(song|band)/.test(val) ? K_SONG : /^(befund|finding)/.test(val) ? K_FIND : /^(tag|day|woche|week)/.test(val) ? K_DAY : /^(nachricht|msg|message)/.test(val) ? K_MSG : -1; return n => G.kind[n] === k; }
     default: return n => (msg(n) ? lowerOf(G.ref[n]).includes(val) : nodeLabel(n).toLowerCase().includes(val));
   }
 }
@@ -945,13 +973,16 @@ function gRecolor() {
 const nodeCol = i => G.pal[G.gc[i]] || '#8a8f98';
 function nodeLabel(n) {
   const r = G.ref[n];
-  switch (G.kind[n]) { case K_MSG: return clip(M.text[r], 28); case K_TOP: return topicLabel(D.topics[r]); case K_SONG: return TASTE[r].label; case K_FIND: return ANCH[r].label || ''; default: return (G.bucket > 86400 ? 'Woche ab ' : '') + fmtD(tmin + r * G.bucket); }
+  switch (G.kind[n]) { case K_MSG: return clip(M.text[r], 28); case K_TOP: return topicLabel(D.topics[r]); case K_SONG: return TASTE[r].label; case K_FIND: return ANCH[r].label || ''; default: return (G.bucket > 86400 ? 'Week of ' : '') + fmtD(tmin + r * G.bucket); }
 }
 function gSearch() {
   const q = (GS.q || '').trim().toLowerCase(), n = G.n; G.qOn = !!q; G.qCount = 0; G.qm.fill(0);
+  // `thema:musik`, `image:pizza`, `sender:me`, ... use the same query language as the colour groups
+  let pred = null; if (/^[a-zäöüß]+:/i.test(q)) { try { pred = parseQ(q); } catch (e) { pred = null; } }
   if (q) for (let i = 0; i < n; i++) {
     let hit;
-    if (G.kind[i] === K_MSG) { const id = M.id[G.ref[i]]; hit = lowerOf(G.ref[i]).includes(q) || (S.notes[id] || '').toLowerCase().includes(q) || (S.tags[id] || []).some(t => t.toLowerCase().includes(q)); } else hit = nodeLabel(i).toLowerCase().includes(q);
+    if (pred) hit = !!pred(i);
+    else if (G.kind[i] === K_MSG) { const id = M.id[G.ref[i]]; hit = lowerOf(G.ref[i]).includes(q) || (S.notes[id] || '').toLowerCase().includes(q) || (S.tags[id] || []).some(t => t.toLowerCase().includes(q)); } else hit = nodeLabel(i).toLowerCase().includes(q);
     if (hit) { G.qm[i] = 1; G.qCount++; }
   }
   updateGInfo(); requestDraw();
@@ -966,7 +997,9 @@ function gHover(n) {
 let qCap = 0, qCh, qPt, qQ, qSx, qSy, qS; const qStack = new Int32Array(1024);
 function qGrow(cap) { const o = { ch: qCh, pt: qPt, q: qQ, sx: qSx, sy: qSy, s: qS }; qCh = new Int32Array(4 * cap); qPt = new Int32Array(cap); qQ = new Float64Array(cap); qSx = new Float64Array(cap); qSy = new Float64Array(cap); qS = new Float64Array(cap);
   if (qCap) { qCh.set(o.ch); qPt.set(o.pt); qQ.set(o.q); qSx.set(o.sx); qSy.set(o.sy); qS.set(o.s); } qCap = cap; }
-function manyBody(L, na, X, Y, Q, alpha, VX, VY, theta, maxd2) {
+// part / parts: only every parts-th node gets its repulsion recomputed this tick, the others reuse the cached force (FC*),
+// which moves very little from one tick to the next; big graphs stay at frame rate instead of one 16-40 ms tick per frame
+function manyBody(L, na, X, Y, Q, alpha, VX, VY, theta, maxd2, part = 0, parts = 1, FCX = null, FCY = null) {
   if (!na) return; if (qCap < 2 * na + 16) qGrow(Math.max(1024, 3 * na + 64));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let j = 0; j < na; j++) { const i = L[j]; if (X[i] < x0) x0 = X[i]; if (X[i] > x1) x1 = X[i]; if (Y[i] < y0) y0 = Y[i]; if (Y[i] > y1) y1 = Y[i]; }
@@ -988,7 +1021,7 @@ function manyBody(L, na, X, Y, Q, alpha, VX, VY, theta, maxd2) {
     }
   }
   const th2 = theta * theta;
-  for (let jj = 0; jj < na; jj++) {
+  for (let jj = part; jj < na; jj += parts) {
     const i = L[jj], xi = X[i], yi = Y[i]; let fx = 0, fy = 0, sp = 0; qStack[sp++] = 0;
     while (sp) {
       const nd = qStack[--sp], q = qQ[nd]; if (q === 0) continue;
@@ -997,10 +1030,11 @@ function manyBody(L, na, X, Y, Q, alpha, VX, VY, theta, maxd2) {
       if (pt >= 0) { if (pt === i) continue; }
       else if (qS[nd] * qS[nd] >= th2 * d2) { for (let k = 0; k < 4; k++) { const c = qCh[4 * nd + k]; if (c >= 0 && sp < 1020) qStack[sp++] = c; } continue; }
       if (d2 > maxd2) continue; if (d2 < 1) d2 = 1;
-      const w = q * alpha / d2; fx += dx * w; fy += dy * w;
+      const w = q / d2; fx += dx * w; fy += dy * w;
     }
-    VX[i] += fx; VY[i] += fy;
+    if (FCX) { FCX[i] = fx; FCY[i] = fy; } else { VX[i] += fx * alpha; VY[i] += fy * alpha; }
   }
+  if (FCX) for (let jj = 0; jj < na; jj++) { const i = L[jj]; VX[i] += FCX[i] * alpha; VY[i] += FCY[i] * alpha; }
 }
 function gTick() {
   const n = G.n; if (!n) return;
@@ -1012,7 +1046,10 @@ function gTick() {
     VX[t] -= x * b; VY[t] -= y * b; VX[s] += x * (1 - b); VY[s] += y * (1 - b);
   }
   const cs = F.center * 0.1 * a, Q = G.Q, cm = G.cm; for (let j = 0; j < na; j++) { const i = L[j]; VX[i] -= X[i] * cs; VY[i] -= Y[i] * cs; Q[i] = -F.repel * cm[i]; }
-  manyBody(L, na, X, Y, Q, a, VX, VY, sim.theta, n > 6000 ? 2.5e6 : Infinity);
+  const parts = n > 15000 ? 3 : n > 6000 ? 2 : 1;
+  if (parts > 1 && (!G.fcx || G.fcx.length !== n || G.fcFor !== X)) { G.fcx = new Float64Array(n); G.fcy = new Float64Array(n); G.fcFor = X; G.fcFull = true; }
+  if (parts === 1) manyBody(L, na, X, Y, Q, a, VX, VY, sim.theta, Infinity);
+  else { const full = G.fcFull; G.fcFull = false; manyBody(L, na, X, Y, Q, a, VX, VY, sim.theta, 2.5e6, full ? 0 : sim.ticks % parts, full ? 1 : parts, G.fcx, G.fcy); }
   for (let j = 0; j < na; j++) { const i = L[j]; if (G.fixed[i]) { X[i] = G.FX[i]; Y[i] = G.FY[i]; VX[i] = VY[i] = 0; } else { VX[i] *= 0.6; VY[i] *= 0.6; X[i] += VX[i]; Y[i] += VY[i]; } }
   if (a < 0.001 && sim.target === 0) sim.running = false;
 }
@@ -1084,7 +1121,7 @@ function gDraw(now) {
   if (useLay) gLayers();
   let c = useLay ? gLay.lc : ctx; const W = CW, H = CH, lite = !!G.lite; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.setLineDash([]);
   if (ov) { gBlit(gSnap.cv); c.globalAlpha = 0.86; c.drawImage(gBg(), 0, 0, W, H); c.globalAlpha = 1; } else c.drawImage(gBg(), 0, 0, W, H);
-  const n = G.n; if (!n) { c.fillStyle = '#8a8f98'; c.font = '13px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Keine Knoten bei diesen Filtern', W / 2, H / 2); gStrip(); return; }
+  const n = G.n; if (!n) { c.fillStyle = '#8a8f98'; c.font = '13px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('No nodes with these filters', W / 2, H / 2); gStrip(); return; }
   const fx = G.fx, k = GV.k, ox = GV.x, oy = GV.y, X = G.X, Y = G.Y, hov = U.ghover, hasH = hov >= 0, hasQ = G.qOn, dimming = hasH || hasQ, dsz = GS.disp.size, m = G.m, sq = Math.sqrt(k), ap = G.ap, act = G.act, intro = gIntro * gIntro * (3 - 2 * gIntro);
   const selK = U.gkey ? G.keyIdx.get(U.gkey) : U.sel >= 0 ? G.keyIdx.get('m' + M.id[U.sel]) : undefined, sel = selK == null ? -1 : selK;
   const rad = i => Math.max(1, G.rr[i] * dsz * Math.min(2.2, Math.max(0.35, sq)) * (0.45 + 0.55 * ap[i]) * (0.6 + 0.4 * intro));
@@ -1123,19 +1160,9 @@ function gDraw(now) {
     c.fill();
   }
   const fresh = cx => { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, gLay.w, gLay.h); cx.setTransform(dpr, 0, 0, dpr, 0, 0); return cx; };
-  // nodes: first every halo, added up (own layer when cached, so it stays additive over links and background), then the bodies
+  // nodes: flat bodies (no glow); selection and hover get a ring further down
   const isDim = i => (hasH && !G.nb[i]) || (hasQ && !G.qm[i]);
   if (useLay) fresh(gLay.ac);
-  if (fx && !lite) {
-    const hc = useLay ? gLay.ac : c; hc.globalCompositeOperation = 'lighter';
-    for (let pass = dimming && !ov ? 0 : 1; pass < 2; pass++) for (let sw = 0; sw < 2; sw++) for (let q = 0; q < n; q++) {
-      const i = G.bi[q]; if (!act[i] || (G.kind[i] !== 0) !== (sw === 1) || !(sw === 1 || i === sel || i === hov)) continue; if (dimming && isDim(i) !== (pass === 0)) continue;
-      const x = X[i] * k + ox, y = Y[i] * k + oy; if (x < -60 || x > W + 60 || y < -60 || y > H + 60) continue;
-      const r = rad(i), al = ap[i] * (pass === 0 ? 0.14 : 1) * intro, hs = r * (i === hov || i === sel ? 4 : 3);
-      hc.globalAlpha = al * (i === hov || i === sel ? 0.9 : 0.55); hc.drawImage(G.spr[G.gc[i]].halo, x - hs, y - hs, 2 * hs, 2 * hs);
-    }
-    hc.globalCompositeOperation = 'source-over'; hc.globalAlpha = 1;
-  }
   if (useLay) c = fresh(gLay.hc);
   for (let pass = dimming && !ov ? 0 : 1; pass < 2; pass++) for (let sw = 0; sw < 2; sw++) {
     if (fx) {
@@ -1173,7 +1200,8 @@ function gDraw(now) {
   if (k > 0.7 && !ov) { c.beginPath(); for (const key in GS.fixed) { const i = G.keyIdx.get(key); if (i != null && act[i]) { const r = rad(i) + 3; c.moveTo(X[i] * k + ox + r, Y[i] * k + oy); c.arc(X[i] * k + ox, Y[i] * k + oy, r, 0, 6.2832); } } c.stroke(); }
   if (hasQ && G.qCount < 400 && !ov) { c.strokeStyle = '#fff'; c.beginPath(); for (let i = 0; i < n; i++) if (G.qm[i] && act[i]) { const r = rad(i) + 2; c.moveTo(X[i] * k + ox + r, Y[i] * k + oy); c.arc(X[i] * k + ox, Y[i] * k + oy, r, 0, 6.2832); } c.stroke(); }
   const ring = (i, col, w) => { if (i == null || i < 0 || !act[i]) return; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(X[i] * k + ox, Y[i] * k + oy, rad(i) + 3.5, 0, 6.2832); c.stroke(); };
-  ring(sel, '#7cc4ff', 2.5); ring(hov, '#fff', 1.2);
+  if (IMG.size && !lite) drawShots(c, X, Y, k, ox, oy, act, rad);
+  ring(sel, '#ffffff', 2.5); ring(hov, '#fff', 1.2);
   // labels: pill labels with count badge for hubs (collision-avoided, most connected first), plain text for messages once zoomed in
   const used = [], free = (x0, y0, x1, y1) => { for (const u of used) if (x0 < u[2] && x1 > u[0] && y0 < u[3] && y1 > u[1]) return false; used.push([x0, y0, x1, y1]); return true; };
   const th = GS.disp.label; c.textAlign = 'center'; let drawn = 0;
@@ -1234,12 +1262,12 @@ function gStrip() {
   c.strokeStyle = '#3a3a40'; c.beginPath(); c.moveTo(SL, base + 0.5); c.lineTo(W - SR, base + 0.5); c.stroke();
   c.fillStyle = '#8a8f98'; c.font = '10px system-ui,sans-serif'; c.textAlign = 'center'; for (const t of niceDateTicks(tmin, tmax, Math.max(2, cw / 90))) c.fillText(t.label, SL + (t.t - tmin) / (tmax - tmin) * cw, H - 5);
   const x0 = SL + fa * cw, x1 = SL + fb * cw; c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(SL, top - 4, x0 - SL, base - top + 6); c.fillRect(x1, top - 4, W - SR - x1, base - top + 6);
-  c.strokeStyle = '#8f83e8'; c.lineWidth = 1.5; c.strokeRect(x0 + 0.5, top - 4.5, Math.max(1, x1 - x0), base - top + 7); c.fillStyle = '#8f83e8'; for (const x of [x0, x1]) { pillPath(c, x - 3, (top + base) / 2 - 11, 6, 22); c.fill(); }
+  c.strokeStyle = '#cfcfcf'; c.lineWidth = 1.5; c.strokeRect(x0 + 0.5, top - 4.5, Math.max(1, x1 - x0), base - top + 7); c.fillStyle = '#cfcfcf'; for (const x of [x0, x1]) { pillPath(c, x - 3, (top + base) / 2 - 11, 6, 22); c.fill(); }
   if (play.cut != null) { const px = SL + (play.cut - tmin) / (tmax - tmin) * cw; c.fillStyle = '#ffd166'; c.fillRect(px - 1, top - 4, 2, base - top + 6); }
-  c.fillStyle = play.on ? '#8f83e8' : '#2f2f35'; c.beginPath(); c.arc(25, H / 2, 14, 0, 6.2832); c.fill(); c.strokeStyle = '#8f83e8'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#fff'; c.beginPath();
+  c.fillStyle = play.on ? '#cfcfcf' : '#2f2f35'; c.beginPath(); c.arc(25, H / 2, 14, 0, 6.2832); c.fill(); c.strokeStyle = '#cfcfcf'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#fff'; c.beginPath();
   if (play.on) { c.rect(19, H / 2 - 6, 4, 12); c.rect(27, H / 2 - 6, 4, 12); } else { c.moveTo(21, H / 2 - 7); c.lineTo(31, H / 2); c.lineTo(21, H / 2 + 7); c.closePath(); } c.fill();
   const ra = play.cut != null ? play.cut : tmin + fb * (tmax - tmin) - 1; c.fillStyle = '#c9c9d0'; c.font = '11px system-ui,sans-serif'; c.textAlign = 'left';
-  c.fillText(fmtD(tmin + fa * (tmax - tmin)) + ' – ' + fmtD(ra) + '  ·  ' + (G.nVis || 0).toLocaleString('de-DE') + ' Knoten' + (play.on ? '  ·  ▶ läuft' : ''), SL, 15);
+  c.fillText(fmtD(tmin + fa * (tmax - tmin)) + ' – ' + fmtD(ra) + '  ·  ' + (G.nVis || 0).toLocaleString('en-GB') + ' nodes' + (play.on ? '  ·  ▶ playing' : ''), SL, 15);
 }
 let sdrag = null;
 function stripFrac(ev) { const r = strip.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left - SL) / (strip.clientWidth - SL - SR))); }
@@ -1268,10 +1296,10 @@ function gTip(n, px, py) {
   if (n < 0) { gt.style.display = 'none'; gtN = -1; return; }
   if (gtN !== n) {
     gtN = n; gt.textContent = ''; const i = G.ref[n];
-    if (G.kind[n] === K_MSG) { const s = M.ms[i], mi = moodIdx(s), t = effT[i] >= 0 ? D.topics[effT[i]] : null, th = t ? G.keyIdx.get('t' + t.id) : null;
+    if (G.kind[n] === K_MSG) { if (IMG.has(i) && IMG.get(i).thumb) put(gt, h('img', { class: 'tthumb', src: IMG.get(i).thumb, alt: '' })); const s = M.ms[i], mi = moodIdx(s), t = effT[i] >= 0 ? D.topics[effT[i]] : null, th = t ? G.keyIdx.get('t' + t.id) : null;
       put(gt, h('div', { class: 'tr' }, h('b', null, who(i)), h('span', { class: 'dim' }, fmt(ts[i]))), h('div', { class: 'tx' }, clip(M.text[i], 220)),
-        h('div', { class: 'tr' }, s != null ? h('span', { class: 'cp' }, h('i', { style: 'background:' + MOOD_COL[mi] }), MOOD_NAME[mi] + ' ' + s.toFixed(2)) : null, t ? h('span', { class: 'cp' }, h('i', { style: 'background:' + (th != null ? nodeCol(th) : '#8a8f98') }), topicLabel(t)) : null, CONN(i) ? h('span', { class: 'cp' }, CONN(i) + ' Verbindungen/Belege') : null)); }
-    else put(gt, h('div', { class: 'tr' }, h('b', null, nodeLabel(n)), h('span', { class: 'dim' }, ['', 'Thema', 'Song / Band', 'Befund', 'Zeitraum'][G.kind[n]])), h('div', { class: 'tr' }, h('span', { class: 'cp' }, (G.hc[n] || G.deg[n]) + (G.kind[n] === K_FIND ? ' Belege' : ' Nachrichten')), h('span', { class: 'cp' }, G.deg[n] + ' Verbindungen')), h('div', { class: 'tr dim' }, 'Doppelklick: Fokus'));
+        h('div', { class: 'tr' }, s != null ? h('span', { class: 'cp' }, h('i', { style: 'background:' + MOOD_COL[mi] }), MOOD_NAME[mi] + ' ' + s.toFixed(2)) : null, t ? h('span', { class: 'cp' }, h('i', { style: 'background:' + (th != null ? nodeCol(th) : '#8a8f98') }), topicLabel(t)) : null, CONN(i) ? h('span', { class: 'cp' }, CONN(i) + ' links/evidence') : null)); }
+    else put(gt, h('div', { class: 'tr' }, h('b', null, nodeLabel(n)), h('span', { class: 'dim' }, ['', 'Topic', 'Song / Band', 'Finding', 'Period'][G.kind[n]])), h('div', { class: 'tr' }, h('span', { class: 'cp' }, (G.hc[n] || G.deg[n]) + (G.kind[n] === K_FIND ? ' evidence' : ' messages')), h('span', { class: 'cp' }, G.deg[n] + ' links')), h('div', { class: 'tr dim' }, 'Double-click: focus'));
   }
   gt.style.display = 'block'; const w = gt.offsetWidth || 260, hh = gt.offsetHeight || 80; gt.style.left = Math.max(6, Math.min(px + 16, CW - w - 6)) + 'px'; gt.style.top = Math.max(6, Math.min(py + 16, CH - hh - 6)) + 'px';
 }
@@ -1323,7 +1351,7 @@ function gFocus(key) {
 }
 function gFocusBar() {
   const el = $('#gfocus'); if (!el) return; el.textContent = ''; el.style.display = U.focus.length ? 'flex' : 'none'; if (!U.focus.length) return;
-  put(el, h('button', { onclick: () => gFocus(null) }, '← Gesamtgraph'), U.focus.map((k, j) => { const n = G.keyIdx.get(k); const lab = n == null ? k : nodeLabel(n); return [h('span', { class: 'dim' }, '›'), j === U.focus.length - 1 ? h('b', null, lab) : h('button', { onclick: () => gFocus(k) }, lab)]; }), h('button', { title: 'Fokus beenden (Esc)', onclick: () => gFocus(null) }, '✕'));
+  put(el, h('button', { onclick: () => gFocus(null) }, '← Whole graph'), U.focus.map((k, j) => { const n = G.keyIdx.get(k); const lab = n == null ? k : nodeLabel(n); return [h('span', { class: 'dim' }, '›'), j === U.focus.length - 1 ? h('b', null, lab) : h('button', { onclick: () => gFocus(k) }, lab)]; }), h('button', { title: 'End focus (Esc)', onclick: () => gFocus(null) }, '✕'));
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && U.mode === 'graph' && U.focus.length && !/input|textarea|select/i.test(e.target.tagName)) gFocus(null); });
 
@@ -1334,15 +1362,16 @@ function gLegend() {
   if (GS.colorBy === 'groups') GS.groups.filter(g => g.q.trim()).forEach(g => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + g.c }), g.q)));
   else if (GS.colorBy === 'mood') MOOD_NAME.forEach((nm, j) => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + MOOD_COL[j] }), nm)));
   else if (GS.colorBy === 'sender') [['Ich', 0], [CONTACT, 1]].forEach(([nm, j]) => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + SENDER_COL[j] }), nm)));
-  else if (GS.colorBy === 'time') body.append(h('div', { class: 'lr' }, h('span', { class: 'grad' }), h('span', null, 'alt → neu')));
+  else if (GS.colorBy === 'time') body.append(h('div', { class: 'lr' }, h('span', { class: 'grad' }), h('span', null, 'old → new')));
   else liveTopics().forEach(k => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + topicColor(D.topics[k], k) }), topicLabel(D.topics[k]))));
-  body.append(h('div', { class: 'ls' }, 'Knoten'), h('div', { class: 'lr' }, h('i', { class: 'sm' }), 'Nachricht'), h('div', { class: 'lr' }, h('i', { class: 'lg' }), 'Thema, Song, Befund, Tag'), h('div', { class: 'lr' }, h('i', { class: 'ring' }), 'hat Notiz, Tag oder Anheftung'),
-    h('div', { class: 'lx' }, 'Größe = Verbindungen + Belege + Rückgriffe'));
-  put(el, h('button', { class: 'lh', onclick: () => { GS.legend = !GS.legend; persistSoon(); gLegend(); } }, (GS.legend ? '▾ ' : '▸ ') + 'Legende'), GS.legend ? body : null);
+  body.append(h('div', { class: 'ls' }, 'Nodes'), h('div', { class: 'lr' }, h('i', { class: 'sm' }), 'Message'), h('div', { class: 'lr' }, h('i', { class: 'lg' }), 'Topic, song, finding, day'), h('div', { class: 'lr' }, h('i', { class: 'ring' }), 'has a note, tag or pin'),
+    h('div', { class: 'lx' }, 'Size = links + evidence + callbacks'));
+  put(el, h('button', { class: 'lh', onclick: () => { GS.legend = !GS.legend; persistSoon(); gLegend(); } }, (GS.legend ? '▾ ' : '▸ ') + 'Legend'), GS.legend ? body : null);
 }
 
 // ---- node panel (hub statistics) and insights tab
-const STOP = new Set('und der die das ist ich du nicht ein eine mit auf für von den dem des im in zu es so ja nein auch noch aber wir sie er wie was wenn dann doch mal nur schon bin hab habe hast war dass dich mich mir dir uns bei nach über oder wo da hier jetzt sind kann wird wurde sein ganz mehr sehr heute morgen dein mein ihr euch'.split(' '));
+const STOP = new Set('und der die das ist ich du nicht ein eine mit auf für von den dem des im in zu es so ja nein auch noch aber wir sie er wie was wenn dann doch mal nur schon bin hab habe hast war dass dich mich mir dir uns bei nach über oder wo da hier jetzt sind kann wird wurde sein ganz mehr sehr heute morgen dein mein ihr euch' +
+  ' the and that this with have just like what your you are was for not but they them then there when will would could should about from been were into also just really yeah okay'.split(' '));
 function topWords(idx, k) { const m = new Map(); for (const i of idx) for (const w of lowerOf(i).split(/[^a-zäöüß]+/)) if (w.length > 3 && !STOP.has(w)) m.set(w, (m.get(w) || 0) + 1); return [...m].filter(e => e[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, k); }
 function memberStats(idx) {
   const s = [0, 0], st = [0, 0], set = new Set(idx), bins = new Float32Array(12), bn = new Int32Array(12); let first = Infinity, last = -Infinity;
@@ -1359,28 +1388,28 @@ function panelNode() {
   const kd = G.kind[n], r = G.ref[n]; let idx = [];
   if (kd === K_TOP) { for (let i = 0; i < N; i++) if (effT[i] === r) idx.push(i); } else if (kd === K_SONG) idx = TASTE[r].idx.slice(); else for (let i = 0; i < N; i++) if (Math.floor((ts[i] - tmin) / G.bucket) === r) idx.push(i);
   idx.sort((a, b) => ts[a] - ts[b]);
-  const kname = ['Nachricht', 'Thema', 'Song / Band', 'Befund', G.bucket > 86400 ? 'Woche' : 'Tag'][kd], st = memberStats(idx);
-  put(right, h('div', { class: 'row' }, h('span', { class: 'chip' }, kname), h('span', { class: 'chip' }, idx.length + ' Nachrichten'), h('span', { class: 'chip' }, fmtD(st.first) + ' – ' + fmtD(st.last))),
-    kd === K_TOP ? h('input', { type: 'text', value: nodeLabel(n), title: 'Thema umbenennen', onchange: ev => { topicPatch(D.topics[r].id, { label: ev.target.value || D.topics[r].label }); gPanel(); gLegend(); requestDraw(); } }) : h('h3', null, nodeLabel(n)),
-    h('div', { class: 'row' }, h('button', { onclick: () => gFocus(G.key[n]) }, 'Fokus auf Umgebung'), G.fixed[n] ? h('button', { onclick: () => { G.fixed[n] = 0; delete GS.fixed[G.key[n]]; persistSoon(); wake(0.3); renderRight(); } }, 'Anheftung lösen') : null),
-    shareBar(st.s, 'Anteil der Nachrichten'), shareBar(st.st, 'Wer beginnt (nach > 3 h Pause oder Themenwechsel)'),
-    st.mood.filter(x => x != null).length > 1 ? sparkline(st.mood, 'Stimmung im Zeitverlauf (12 Abschnitte)') : null,
-    st.words.length ? h('div', { class: 'row' }, h('span', { class: 'small dim' }, 'Häufige Wörter'), st.words.map(([w, c]) => h('span', { class: 'chip' }, w + ' ' + c))) : null);
+  const kname = ['Message', 'Topic', 'Song / Band', 'Finding', G.bucket > 86400 ? 'Week' : 'Day'][kd], st = memberStats(idx);
+  put(right, h('div', { class: 'row' }, h('span', { class: 'chip' }, kname), h('span', { class: 'chip' }, idx.length + ' messages'), h('span', { class: 'chip' }, fmtD(st.first) + ' – ' + fmtD(st.last))),
+    kd === K_TOP ? h('input', { type: 'text', value: nodeLabel(n), title: 'Rename topic', onchange: ev => { topicPatch(D.topics[r].id, { label: ev.target.value || D.topics[r].label }); gPanel(); gLegend(); requestDraw(); } }) : h('h3', null, nodeLabel(n)),
+    h('div', { class: 'row' }, h('button', { onclick: () => gFocus(G.key[n]) }, 'Focus on neighbourhood'), G.fixed[n] ? h('button', { onclick: () => { G.fixed[n] = 0; delete GS.fixed[G.key[n]]; persistSoon(); wake(0.3); renderRight(); } }, 'Unpin') : null),
+    shareBar(st.s, 'Share of messages'), shareBar(st.st, 'Who starts (after a > 3 h gap or a change of topic)'),
+    st.mood.filter(x => x != null).length > 1 ? sparkline(st.mood, 'Mood over time (12 segments)') : null,
+    st.words.length ? h('div', { class: 'row' }, h('span', { class: 'small dim' }, 'Frequent words'), st.words.map(([w, c]) => h('span', { class: 'chip' }, w + ' ' + c))) : null);
   const top = idx.slice().sort((a, b) => CONN(b) - CONN(a)).filter(i => CONN(i) > 0).slice(0, 3);
-  if (top.length) put(right, h('h3', null, 'Am stärksten verbundene Nachrichten'), top.map(i => msgLine(i, false)));
+  if (top.length) put(right, h('h3', null, 'Most connected messages'), top.map(i => msgLine(i, false)));
   if (kd === K_TOP) {
     const lk = new Map(); D.edges.forEach(e => { const a = effT[e[0]], b = effT[e[1]]; if (a === b || a < 0 || b < 0) return; if (a === r) lk.set(b, (lk.get(b) || 0) + 1); else if (b === r) lk.set(a, (lk.get(a) || 0) + 1); });
     const ls = [...lk].sort((a, b) => b[1] - a[1]).slice(0, 5);
-    if (ls.length) put(right, h('h3', null, 'Verknüpfte Themen'), h('div', { class: 'row' }, ls.map(([t, c]) => h('button', { onclick: () => { const j = G.keyIdx.get('t' + D.topics[t].id); if (j != null) { U.gkey = G.key[j]; renderRight(); gGoto(j); requestDraw(); } } }, topicLabel(D.topics[t]) + ' · ' + c))));
+    if (ls.length) put(right, h('h3', null, 'Linked topics'), h('div', { class: 'row' }, ls.map(([t, c]) => h('button', { onclick: () => { const j = G.keyIdx.get('t' + D.topics[t].id); if (j != null) { U.gkey = G.key[j]; renderRight(); gGoto(j); requestDraw(); } } }, topicLabel(D.topics[t]) + ' · ' + c))));
   }
-  put(right, h('h3', null, 'Nachrichten'), h('div', { class: 'hint' }, 'Klicke eine Nachricht, um sie mit ihrem Umfeld zu öffnen.')); idx.slice(0, 60).forEach(i => put(right, msgLine(i, false))); if (idx.length > 60) put(right, h('div', { class: 'hint' }, '… und ' + (idx.length - 60) + ' weitere'));
+  put(right, h('h3', null, 'Messages'), h('div', { class: 'hint' }, 'Click a message to open it with its context.')); idx.slice(0, 60).forEach(i => put(right, msgLine(i, false))); if (idx.length > 60) put(right, h('div', { class: 'hint' }, '… and ' + (idx.length - 60) + ' more'));
 }
 let INS = null;
 function computeIns() {
   const part = new Map(); D.edges.forEach(e => { const a = e[0], b = e[1]; if (effT[a] < 0 || effT[b] < 0 || effT[a] === effT[b]) return; for (const [x, y] of [[a, b], [b, a]]) { if (!part.has(x)) part.set(x, new Set()); part.get(x).add(effT[y]); } });
   const bridge = [...part].map(([i, s]) => [i, s.size]).sort((a, b) => b[1] - a[1] || CONN(b[0]) - CONN(a[0])).slice(0, 6);
   const inc = new Int32Array(N); D.edges.forEach(e => { inc[e[1]]++; }); const most = []; for (let i = 0; i < N; i++) if (inc[i] > 0) most.push(i); most.sort((a, b) => inc[b] - inc[a] || a - b);
-  const jokes = new Map(); D.edges.forEach(e => { if (D.edgeKinds[e[2]] === 'joke') { const k = e[4] || 'Insider-Witz'; const o = jokes.get(k) || { c: 0, i: e[0] }; o.c++; jokes.set(k, o); } });
+  const jokes = new Map(); D.edges.forEach(e => { if (D.edgeKinds[e[2]] === 'joke') { const k = e[4] || 'Inside joke'; const o = jokes.get(k) || { c: 0, i: e[0] }; o.c++; jokes.set(k, o); } });
   const phr = new Map(); for (let i = 0; i < N && N <= 30000; i++) { const w = lowerOf(i).split(/[^a-zäöüß]+/).filter(Boolean); for (let L = 3; L >= 2; L--) for (let j = 0; j + L <= w.length; j++) { const g = w.slice(j, j + L); if (g.every(x => STOP.has(x) || x.length < 3)) continue; const k = g.join(' '), o = phr.get(k); if (o) o.c++; else phr.set(k, { c: 1, i }); } }
   const rep = [...phr].filter(([k, o]) => o.c >= 4).sort((a, b) => b[1].c - a[1].c || b[0].length - a[0].length); const phrases = []; for (const e of rep) { if (!phrases.some(p => p[0].includes(e[0]))) phrases.push(e); if (phrases.length >= 6) break; }
   const gaps = []; for (let r = 1; r < N; r++) { const g = ts[ord[r]] - ts[ord[r - 1]]; if (g >= 12 * 3600) gaps.push([g, ord[r - 1], ord[r]]); } gaps.sort((a, b) => b[0] - a[0]);
@@ -1389,25 +1418,25 @@ function computeIns() {
 }
 function insRow(i, head, sub) { return h('div', { class: 'msg', onclick: () => focusMsg(i) }, h('span', { class: 'meta' }, head), sub ? clip(sub, 110) : clip(M.text[i], 110)); }
 function panelIns() {
-  const I = INS || computeIns(), dur = s => (s >= 86400 ? Math.round(s / 86400 * 10) / 10 + ' Tage' : Math.round(s / 3600) + ' Std.');
-  put(right, h('div', { class: 'hint' }, 'Alles wird im Browser aus den Chat-Daten berechnet. Ein Klick fokussiert den Knoten im Graph.'));
-  if (I.bridge.length) put(right, h('h3', null, 'Brückennachrichten (verbinden Themen)'), I.bridge.map(([i, c]) => insRow(i, c + ' andere Themen · ' + fmt(ts[i]))));
-  if (I.most.length) put(right, h('h3', null, 'Am häufigsten aufgegriffen'), I.most.map(([i, c]) => insRow(i, c + '× aufgegriffen · ' + fmt(ts[i]))));
-  if (I.jokes.length) put(right, h('h3', null, 'Insider-Witze (Kanten)'), I.jokes.map(([k, o]) => insRow(o.i, o.c + '×', k)));
-  if (I.phrases.length) put(right, h('h3', null, 'Wiederkehrende Wendungen'), I.phrases.map(([k, o]) => insRow(o.i, o.c + '× „' + k + '“', M.text[o.i])));
-  if (I.gaps.length) put(right, h('h3', null, 'Stille Phasen und ihr Ende'), I.gaps.map(([g, a, b]) => insRow(b, dur(g) + ' Stille · bis ' + fmt(ts[b]) + ' (' + who(b) + ')')));
-  if (I.busy.length) put(right, h('h3', null, 'Lebhafteste Tage'), I.busy.map(([d, c]) => { const first = ord.find(i => isoDay(ts[i]) === d); return insRow(first, c + ' Nachrichten · ' + d.split('-').reverse().join('.')); }));
-  put(right, h('h3', null, 'Initiative und Antwortzeit je Absender')); panelStats(true);
+  const I = INS || computeIns(), dur = s => (s >= 86400 ? Math.round(s / 86400 * 10) / 10 + ' days' : Math.round(s / 3600) + ' h');
+  put(right, h('div', { class: 'hint' }, 'Everything is computed in the browser from the chat data. A click focuses the node in the graph.'));
+  if (I.bridge.length) put(right, h('h3', null, 'Bridge messages (connect topics)'), I.bridge.map(([i, c]) => insRow(i, c + ' other topics · ' + fmt(ts[i]))));
+  if (I.most.length) put(right, h('h3', null, 'Picked up most often'), I.most.map(([i, c]) => insRow(i, c + '× picked up · ' + fmt(ts[i]))));
+  if (I.jokes.length) put(right, h('h3', null, 'Inside jokes (links)'), I.jokes.map(([k, o]) => insRow(o.i, o.c + '×', k)));
+  if (I.phrases.length) put(right, h('h3', null, 'Recurring phrases'), I.phrases.map(([k, o]) => insRow(o.i, o.c + '× „' + k + '“', M.text[o.i])));
+  if (I.gaps.length) put(right, h('h3', null, 'Silent phases and how they ended'), I.gaps.map(([g, a, b]) => insRow(b, dur(g) + ' silence · until ' + fmt(ts[b]) + ' (' + who(b) + ')')));
+  if (I.busy.length) put(right, h('h3', null, 'Busiest days'), I.busy.map(([d, c]) => { const first = ord.find(i => isoDay(ts[i]) === d); return insRow(first, c + ' messages · ' + d.split('-').reverse().join('.')); }));
+  put(right, h('h3', null, 'Initiative and reply time per sender')); panelStats(true);
 }
 
-// ---- floating panel (Filter / Gruppen / Darstellung / Kräfte / Themen)
+// ---- floating panel (filter / groups / display / forces / topics)
 let gInfoEl;
 const withList = el => { el.setAttribute('list', 'gq'); return el; };
-function updateGInfo() { if (gInfoEl) gInfoEl.textContent = (G.nVis || 0).toLocaleString('de-DE') + ' von ' + G.n.toLocaleString('de-DE') + ' Knoten · ' + G.m.toLocaleString('de-DE') + ' Verbindungen' + (G.qOn ? ' · ' + G.qCount.toLocaleString('de-DE') + ' Treffer' : ''); }
+function updateGInfo() { if (gInfoEl) gInfoEl.textContent = (G.nVis || 0).toLocaleString('en-GB') + ' of ' + G.n.toLocaleString('en-GB') + ' nodes · ' + G.m.toLocaleString('en-GB') + ' links' + (G.qOn ? ' · ' + G.qCount.toLocaleString('en-GB') + ' matches' : ''); }
 function gPanel() {
   const box = $('#gp'); if (!box) return; box.textContent = ''; box.classList.toggle('min', GS.hidePanel);
-  const head = h('div', { class: 'gh' }, h('span', { class: 'gt' }, GS.hidePanel ? '' : 'Graph'), h('button', { title: 'Panel-Einstellungen zurücksetzen', onclick: () => { if (confirm('Gruppen, Filter, Darstellung und Kräfte auf Standard zurücksetzen? (Angeheftete Knoten bleiben.)')) { const fx = GS.fixed; GS = S.graph = Object.assign(GDEF(), { fixed: fx }); persist(); gBuild(); gPanel(); } } }, '↺'),
-    h('button', { title: GS.hidePanel ? 'Panel öffnen' : 'Panel schließen', onclick: () => { GS.hidePanel = !GS.hidePanel; persistSoon(); gPanel(); } }, GS.hidePanel ? '⚙' : '✕'));
+  const head = h('div', { class: 'gh' }, h('span', { class: 'gt' }, GS.hidePanel ? '' : 'Graph'), h('button', { title: 'Reset panel settings', onclick: () => { if (confirm('Reset groups, filters, display and forces to their defaults? (Pinned nodes stay.)')) { const fx = GS.fixed; GS = S.graph = Object.assign(GDEF(), { fixed: fx }); persist(); gBuild(); gPanel(); } } }, '↺'),
+    h('button', { title: GS.hidePanel ? 'Open panel' : 'Close panel', onclick: () => { GS.hidePanel = !GS.hidePanel; persistSoon(); gPanel(); } }, GS.hidePanel ? '⚙' : '✕'));
   box.append(head); if (GS.hidePanel) return;
   const sec = (key, title, ...kids) => h('details', { open: !!GS.open[key], ontoggle: ev => { GS.open[key] = ev.target.open; persistSoon(); } }, h('summary', null, title), h('div', { class: 'gb' }, kids.flat(9)));
   const tog = (label, get, set, disabled, tip) => h('label', { class: 'grow', title: tip || '' }, h('span', { class: 't' }, label), h('input', { type: 'checkbox', class: 'sw', checked: get(), disabled: !!disabled, onchange: ev => set(ev.target.checked) }));
@@ -1417,37 +1446,37 @@ function gPanel() {
   const slider = (label, obj, key, min, max, stp, cb, f) => { const val = h('span', { class: 'dim' }, (f || String)(obj[key])); return h('div', { class: 'grow gcol' }, h('div', { class: 'gl' }, h('span', null, label), val),
     h('input', { type: 'range', min, max, step: stp, value: obj[key], oninput: ev => { obj[key] = +ev.target.value; val.textContent = (f || String)(obj[key]); cb(); persistSoon(); } })); };
   gInfoEl = h('div', { class: 'gx' }); updateGInfo();
-  const search = h('input', { type: 'search', placeholder: 'Suche (hebt Treffer hervor)', value: GS.q, style: 'width:100%', oninput: ev => { GS.q = ev.target.value; gSearchSoon(); persistSoon(); } });
-  const dl = h('datalist', { id: 'gq' }, ['sender:ich', 'sender:gegenüber', 'mood:positiv', 'mood:negativ', 'mood:neutral', 'typ:thema', 'typ:befund', 'typ:song', 'typ:tag', 'text:', 'tag:', 'finding:'].concat(liveTopics().map(k => 'topic:' + topicLabel(D.topics[k]))).concat(D.findings.map(f => 'finding:' + f.id)).map(v => h('option', { value: v })));
+  const search = h('input', { type: 'search', placeholder: 'Search (highlights matches)', value: GS.q, style: 'width:100%', oninput: ev => { GS.q = ev.target.value; gSearchSoon(); persistSoon(); } });
+  const dl = h('datalist', { id: 'gq' }, ['sender:me', 'sender:them', 'mood:positive', 'mood:negative', 'mood:neutral', 'type:topic', 'type:finding', 'type:song', 'type:day', 'type:message', 'image:', 'text:', 'tag:', 'finding:'].concat(liveTopics().map(k => 'topic:' + topicLabel(D.topics[k]))).concat(D.findings.map(f => 'finding:' + f.id)).map(v => h('option', { value: v })));
   const groups = h('div');
   const drawGroups = () => { groups.textContent = ''; GS.groups.forEach((g, j) => groups.append(h('div', { class: 'gg' },
-    withList(h('input', { type: 'text', value: g.q, placeholder: 'z. B. sender:ich', onchange: ev => { g.q = ev.target.value; persistSoon(); gRecolor(); } })),
-    h('input', { type: 'color', class: 'gdot', value: g.c, title: 'Farbe', oninput: ev => { g.c = ev.target.value; persistSoon(); gRecolor(); } }),
-    h('button', { title: 'Gruppe entfernen', onclick: () => { GS.groups.splice(j, 1); persistSoon(); gRecolor(); drawGroups(); } }, '×')))); };
+    withList(h('input', { type: 'text', value: g.q, placeholder: 'e.g. sender:me', onchange: ev => { g.q = ev.target.value; persistSoon(); gRecolor(); } })),
+    h('input', { type: 'color', class: 'gdot', value: g.c, title: 'Colour by', oninput: ev => { g.c = ev.target.value; persistSoon(); gRecolor(); } }),
+    h('button', { title: 'Remove group', onclick: () => { GS.groups.splice(j, 1); persistSoon(); gRecolor(); drawGroups(); } }, '×')))); };
   drawGroups();
   const nextCol = ['#e5484d', '#e5c07b', '#6b73e0', '#4fb477', '#e58fd0', '#4fc6c6', '#f0a05a', '#9fc45a'];
   const sdr = h('select', { onchange: ev => { GS.sender = ev.target.value; visual(); } }, h('option', { value: '' }, 'Alle Absender'), h('option', { value: '0', selected: GS.sender === '0' }, 'Ich'), h('option', { value: '1', selected: GS.sender === '1' }, CONTACT));
   box.append(
     sec('filter', 'Filter', search, gInfoEl,
-      onT('topics', 'Themen-Knoten'), onT('msgs', 'Nachrichten'), onT('songs', 'Songs/Bands', !TASTE.length, TASTE.length ? '' : 'Keine Songs oder Bands in diesen Daten'),
-      onT('findings', 'Befunde', !ANCH.length), onT('days', G.bucket > 86400 ? 'Wochen' : 'Tage'), onT('orphans', 'Waisen'), onT('chain', 'Antwort-Ketten'),
+      onT('topics', 'Topic nodes'), onT('msgs', 'Messages'), onT('songs', 'Songs/Bands', !TASTE.length, TASTE.length ? '' : 'No songs or bands in this data'),
+      onT('findings', 'Findings', !ANCH.length), onT('days', G.bucket > 86400 ? 'Weeks' : 'Days'), onT('orphans', 'Orphans'), onT('chain', 'Reply chains'),
       h('div', { class: 'grow' }, h('span', { class: 't' }, 'Von'), h('input', { type: 'date', id: 'gfrom', value: GS.from, onchange: ev => { GS.from = ev.target.value; visual(); } })),
       h('div', { class: 'grow' }, h('span', { class: 't' }, 'Bis'), h('input', { type: 'date', id: 'gto', value: GS.to, onchange: ev => { GS.to = ev.target.value; visual(); } })), h('div', { class: 'grow' }, sdr),
-      D.edgeKinds.length ? h('div', { class: 'gx' }, 'Verbindungen') : null,
+      D.edgeKinds.length ? h('div', { class: 'gx' }, 'Links') : null,
       D.edgeKinds.map(k => tog(KIND_LABEL[k] || k, () => kindOn(k), v => { GS.kinds[k] = v; structural(); }))),
-    sec('groups', 'Gruppen', groups, dl, h('button', { class: 'newg', onclick: () => { GS.groups.push({ q: '', c: nextCol[GS.groups.length % nextCol.length] }); persistSoon(); drawGroups(); const ins = groups.querySelectorAll('input[type=text]'); if (ins.length) ins[ins.length - 1].focus(); } }, 'Neue Gruppe'),
-      h('div', { class: 'gx' }, 'Abfragen: sender:ich, sender:gegenüber, topic:<Name>, mood:positiv|negativ|neutral, text:<Wort>, tag:<Tag>, finding:<Id>, typ:thema|befund|song')),
-    sec('disp', 'Darstellung', slider('Knotengröße', GS.disp, 'size', 0.4, 3, 0.1, requestDraw), slider('Linkdicke', GS.disp, 'link', 0.3, 4, 0.1, requestDraw),
-      slider('Beschriftung ab Zoom', GS.disp, 'label', 0, 6, 0.1, requestDraw, v => (v <= 0 ? 'immer' : String(v))),
-      tog('Pfeile', () => GS.disp.arrows, v => { GS.disp.arrows = v; persistSoon(); requestDraw(); }), tog('Animieren', () => GS.disp.animate, v => { GS.disp.animate = v; persistSoon(); wake(0.1); })),
-    sec('force', 'Kräfte', slider('Zentrierung', GS.force, 'center', 0, 1, 0.01, () => wake(0.5)), slider('Abstoßung', GS.force, 'repel', 0, 300, 1, () => wake(0.5)),
-      slider('Verbindungskraft', GS.force, 'link', 0, 1, 0.01, () => wake(0.5)), slider('Verbindungslänge', GS.force, 'dist', 5, 200, 1, () => wake(0.5))),
-    sec('topics', 'Themen', topicList()));
+    sec('groups', 'Groups', groups, dl, h('button', { class: 'newg', onclick: () => { GS.groups.push({ q: '', c: nextCol[GS.groups.length % nextCol.length] }); persistSoon(); drawGroups(); const ins = groups.querySelectorAll('input[type=text]'); if (ins.length) ins[ins.length - 1].focus(); } }, 'New group'),
+      h('div', { class: 'gx' }, 'Queries: sender:me, sender:them, topic:<name>, image:<what the model saw>, mood:positive|negative|neutral, text:<word>, tag:<tag>, finding:<id>, type:topic|finding|song|day|message')),
+    sec('disp', 'Display', slider('Node size', GS.disp, 'size', 0.4, 3, 0.1, requestDraw), slider('Link width', GS.disp, 'link', 0.3, 4, 0.1, requestDraw),
+      slider('Labels from zoom', GS.disp, 'label', 0, 6, 0.1, requestDraw, v => (v <= 0 ? 'immer' : String(v))),
+      tog('Arrows', () => GS.disp.arrows, v => { GS.disp.arrows = v; persistSoon(); requestDraw(); }), tog('Animate', () => GS.disp.animate, v => { GS.disp.animate = v; persistSoon(); wake(0.1); })),
+    sec('force', 'Forces', slider('Centring', GS.force, 'center', 0, 1, 0.01, () => wake(0.5)), slider('Repulsion', GS.force, 'repel', 0, 300, 1, () => wake(0.5)),
+      slider('Link strength', GS.force, 'link', 0, 1, 0.01, () => wake(0.5)), slider('Link length', GS.force, 'dist', 5, 200, 1, () => wake(0.5))),
+    sec('topics', 'Topics', topicList()));
   gLegend();
 }
 const gSearchSoon = debounce(gSearch, 120);
 function gColorBy(v) { GS.colorBy = v; persistSoon(); gRecolor(); build_ui_top(); }
-function gColorSel() { return h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Farbe'), h('select', { onchange: ev => gColorBy(ev.target.value) }, [['groups', 'Gruppen'], ['mood', 'Stimmung'], ['sender', 'Absender'], ['time', 'Zeit (alt → neu)'], ['topic', 'Thema']].map(([k, l]) => h('option', { value: k, selected: GS.colorBy === k }, l)))); }
+function gColorSel() { return h('div', { class: 'grp' }, h('span', { class: 'lbl' }, 'Colour by'), h('select', { onchange: ev => gColorBy(ev.target.value) }, [['groups', 'Groups'], ['mood', 'Mood'], ['sender', 'Sender'], ['time', 'Time (old → new)'], ['topic', 'Topic']].map(([k, l]) => h('option', { value: k, selected: GS.colorBy === k }, l)))); }
 function gToLayout() { // morph: start the layout animation from where the graph nodes are
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const L = [];
   for (let i = 0; i < G.n; i++) if (G.act[i] && G.kind[i] === K_MSG) { L.push(i); x0 = Math.min(x0, G.X[i]); x1 = Math.max(x1, G.X[i]); y0 = Math.min(y0, G.Y[i]); y1 = Math.max(y1, G.Y[i]); }
@@ -1462,6 +1491,231 @@ recomputeTopics(); build_ui_top(); buildLeft(); resize(); view.kx = PW; view.ky 
 targets(); cx.set(tx); cy.set(ty); rebuild(); renderRight();
 $('#main').classList.toggle('g', U.mode === 'graph'); resize(); GV.x = GT.x = CW / 2; GV.y = GT.y = CH / 2;
 gBuild(); gPanel(); requestDraw();
+// ---------------------------------------------------------------- images a vision model looked at
+const SHOT = new Map();                       // message index -> decoded thumbnail (lazy; a redraw follows when it is ready)
+function shotOf(i) {
+  let el = SHOT.get(i); if (el) return el.complete && el.naturalWidth ? el : null;
+  const r = IMG.get(i); if (!r || !r.thumb) return null;
+  el = new Image(); el.onload = () => requestDraw(); el.src = r.thumb; SHOT.set(i, el); return null;
+}
+function drawShots(c, X, Y, k, ox, oy, act, rad) {
+  for (const i of IMG.keys()) {
+    const n = G.keyIdx.get('m' + M.id[i]); if (n == null || !act[n] || G.ap[n] < 0.5) continue;
+    const x = X[n] * k + ox, y = Y[n] * k + oy; if (x < -40 || y < -40 || x > CW + 40 || y > CH + 40) continue;
+    const r = Math.max(rad(n) * 1.6, Math.min(22, 7 * Math.sqrt(k))), el = k > 0.6 ? shotOf(i) : null;
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, 6.2832);
+    if (el) { c.clip(); const s = Math.max(2 * r / el.naturalWidth, 2 * r / el.naturalHeight); c.drawImage(el, x - el.naturalWidth * s / 2, y - el.naturalHeight * s / 2, el.naturalWidth * s, el.naturalHeight * s); }
+    c.restore(); c.strokeStyle = 'rgba(235,235,235,.9)'; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
+  }
+}
+function imgCard(i) {
+  const r = IMG.get(i);
+  return h('div', { class: 'card shotcard' }, r.thumb ? h('img', { class: 'shot', src: r.thumb, alt: r.desc }) : null,
+    h('div', { class: 'small dim' }, 'Looked at by the model' + (r.model ? ' · ' + r.model : '') + (r.seen ? ' · ' + r.seen.replace('T', ' ') : '')),
+    h('div', null, r.desc), r.text ? h('div', { class: 'small' }, h('span', { class: 'dim' }, 'Text in the image: '), r.text) : null);
+}
+function panelImages() {
+  const q = (U.imgQ || '').toLowerCase(), list = [...IMG.keys()].sort((a, b) => ts[a] - ts[b])
+    .filter(i => !q || (IMG.get(i).desc + ' ' + IMG.get(i).text + ' ' + M.text[i]).toLowerCase().includes(q));
+  put(right, h('input', { type: 'search', placeholder: 'Search images (what the model saw)', value: U.imgQ || '', style: 'width:100%',
+    oninput: ev => { U.imgQ = ev.target.value; const pos = ev.target.selectionStart; renderRight(); const el = right.querySelector('input[type=search]'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } }),
+    h('p', { class: 'hint' }, list.length + ' of ' + IMG.size + ' images. Only images a model has actually looked at. A click opens the message in context.'));
+  let month = '', grid = null;
+  for (const i of list) {
+    const m = new Date(ts[i] * 1000).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    if (m !== month) { month = m; grid = h('div', { class: 'gal' }); put(right, h('h3', null, m), grid); }
+    const r = IMG.get(i);
+    grid.append(h('button', { class: 'tile' + (U.sel === i ? ' on' : ''), title: r.desc, onclick: () => { focusMsg(i); U.tab = 'msg'; renderRight(); } },
+      r.thumb ? h('img', { src: r.thumb, alt: r.desc, loading: 'lazy' }) : h('span', { class: 'small' }, clip(r.desc, 60)), h('span', { class: 'cap' }, who(i) + ' · ' + fmtD(ts[i]))));
+  }
+}
+
+// ---------------------------------------------------------------- dynamics: measured factors over time and how they move together
+// Everything here is computed from timestamps, senders, lengths, topics and the measured mood of the messages - no model.
+// Correlations describe co-movement over weeks; they are never presented as causes.
+const DYN = { weeks: null, pairs: null };
+const WEEK = 7 * 86400;
+function dynWeeks() {
+  if (DYN.weeks) return DYN.weeks;
+  const first = Math.floor(ts[ord[0]] / WEEK), last = Math.floor(ts[ord[N - 1]] / WEEK), nw = Math.max(1, last - first + 1);
+  const mk = () => Array.from({ length: nw }, () => []);
+  const cnt = [new Float64Array(nw), new Float64Array(nw)], starts = [new Float64Array(nw), new Float64Array(nw)];
+  const lat = [mk(), mk()], len = [mk(), mk()], mood = [mk(), mk()], night = new Float64Array(nw), topics = mk(), runs = [mk(), mk()], quick = [new Float64Array(nw), new Float64Array(nw)], ans = [new Float64Array(nw), new Float64Array(nw)];
+  const echo = [];                                      // [incoming length, reply length] for length mirroring
+  let run = 0;
+  for (let r = 0; r < N; r++) {
+    const i = ord[r], w = Math.floor(ts[i] / WEEK) - first, s = M.s[i], prev = r ? ord[r - 1] : -1;
+    cnt[s][w]++; len[s][w].push(M.len[i]); if (M.ms[i] != null) mood[s][w].push(M.ms[i]);
+    const hr = new Date(ts[i] * 1000).getHours(); if (hr >= 23 || hr < 5) night[w]++;
+    if (M.topic[i] != null) topics[w].push(M.topic[i]);
+    if (prev < 0 || ts[i] - ts[prev] > 6 * 3600) starts[s][w]++;
+    if (prev >= 0 && M.s[prev] !== s) {                // a reply: the other side wrote last
+      const gap = (ts[i] - ts[prev]) / 60; if (gap < 3 * 1440) { lat[s][w].push(gap); ans[s][w]++; if (gap <= 60) quick[s][w]++; }
+      echo.push([M.len[prev], M.len[i], s]); runs[M.s[prev]][Math.floor(ts[prev] / WEEK) - first].push(run); run = 1;
+    } else run++;
+  }
+  const med = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+  const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const ent = a => { if (a.length < 3) return null; const m = new Map(); a.forEach(t => m.set(t, (m.get(t) || 0) + 1)); let e = 0; m.forEach(c => { const p = c / a.length; e -= p * Math.log2(p); }); return e; };
+  // grp: series computed from the same raw data (e.g. reply time and 'answers within an hour') move together by construction
+  const S = (name, unit, vals, side, grp) => ({ name, unit, side, grp: grp || name, v: Array.from(vals, x => (x == null || Number.isNaN(x) ? null : x)) });
+  const tot = i => cnt[0][i] + cnt[1][i];
+  const series = [
+    S('Messages per week', '', Array.from({ length: nw }, (_, i) => tot(i))),
+    S('My share of messages', '%', Array.from({ length: nw }, (_, i) => (tot(i) >= 5 ? 100 * cnt[0][i] / tot(i) : null)), null, 'share'),
+    S('I start the conversation', '%', Array.from({ length: nw }, (_, i) => (starts[0][i] + starts[1][i] ? 100 * starts[0][i] / (starts[0][i] + starts[1][i]) : null))),
+    S('My reply time (median)', 'min', lat[0].map(med), 0, 'lat0'), S(CONTACT + "'s reply time (median)", 'min', lat[1].map(med), 1, 'lat1'),
+    S('I answer within an hour', '%', Array.from({ length: nw }, (_, i) => (ans[0][i] >= 3 ? 100 * quick[0][i] / ans[0][i] : null)), 0, 'lat0'),
+    S(CONTACT + ' answers within an hour', '%', Array.from({ length: nw }, (_, i) => (ans[1][i] >= 3 ? 100 * quick[1][i] / ans[1][i] : null)), 1, 'lat1'),
+    S('My message length (median)', 'chars', len[0].map(med), 0), S(CONTACT + "'s message length (median)", 'chars', len[1].map(med), 1),
+    S('My messages in a row', '', runs[0].map(mean), 0, 'share'), S(CONTACT + "'s messages in a row", '', runs[1].map(mean), 1, 'share'),
+    S('My mood', '', mood[0].map(a => (a.length >= 3 ? mean(a) : null)), 0), S(CONTACT + "'s mood", '', mood[1].map(a => (a.length >= 3 ? mean(a) : null)), 1),
+    S('Night messages (23-5 h)', '%', Array.from({ length: nw }, (_, i) => (tot(i) >= 5 ? 100 * night[i] / tot(i) : null))),
+    S('Topic variety', 'bits', topics.map(ent)),
+  ].filter(x => x.v.filter(v => v != null).length >= 4);
+  // length mirroring: does a reply's length follow the incoming message's length? (log scale, per replying side)
+  const mirror = [0, 1].map(s => { const p = echo.filter(e => e[2] === s && e[0] > 0 && e[1] > 0).map(e => [Math.log(e[0]), Math.log(e[1])]); return p.length >= 30 ? pearson(p.map(x => x[0]), p.map(x => x[1])) : null; });
+  DYN.weeks = { first, nw, series, mirror };
+  return DYN.weeks;
+}
+function pearson(a, b) {
+  let n = 0, sa = 0, sb = 0; for (let i = 0; i < a.length; i++) if (a[i] != null && b[i] != null) { n++; sa += a[i]; sb += b[i]; }
+  if (n < 3) return null; const ma = sa / n, mb = sb / n; let c = 0, va = 0, vb = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] != null && b[i] != null) { const x = a[i] - ma, y = b[i] - mb; c += x * y; va += x * x; vb += y * y; }
+  return va && vb ? { r: c / Math.sqrt(va * vb), n } : null;
+}
+// Which factors move together, at the same week or one week later. Strongest first; only |r| >= 0.35 over >= 12 weeks.
+function dynPairs() {
+  if (DYN.pairs) return DYN.pairs;
+  const { series } = dynWeeks(), out = [], shift = (v, k) => v.map((_, i) => (i - k >= 0 ? v[i - k] : null));
+  for (let a = 0; a < series.length; a++) for (let b = 0; b < series.length; b++) {
+    if (a === b) continue;
+    for (const lag of [0, 1]) {
+      if (lag === 0 && b < a) continue;                                     // same-week pairs once
+      const p = pearson(lag ? shift(series[a].v, 1) : series[a].v, series[b].v);
+      if (series[a].grp === series[b].grp) continue;          // same raw data: related by construction, not a finding
+      if (p && p.n >= 12 && Math.abs(p.r) >= 0.35) out.push({ a, b, lag, r: p.r, n: p.n });
+    }
+  }
+  out.sort((x, y) => Math.abs(y.r) - Math.abs(x.r));
+  const seen = new Set(), best = [];   // one entry per pair of factors: the strongest lag and direction
+  for (const p of out) { const k = Math.min(p.a, p.b) + ':' + Math.max(p.a, p.b); if (!seen.has(k)) { seen.add(k); best.push(p); } }
+  DYN.pairs = best.slice(0, 6); return DYN.pairs;
+}
+function dynSentence(p) {
+  // names stay as written (the contact's name is a name); only a leading 'My' becomes 'my' inside a sentence
+  const low = n => (n.startsWith('My ') ? 'my ' + n.slice(3) : n), { series } = dynWeeks(), A = low(series[p.a].name), B = low(series[p.b].name), up = p.r > 0;
+  const strength = Math.abs(p.r) >= 0.6 ? 'strongly' : Math.abs(p.r) >= 0.45 ? 'clearly' : 'somewhat';
+  return p.lag ? `When ${A} goes up, ${B} ${up ? 'goes up' : 'goes down'} the week after (${strength})` : `${series[p.a].name} and ${B} ${up ? 'go up and down together' : 'move in opposite directions'} (${strength})`;
+}
+function spark(vals, w, hh, col, sel) {
+  const c = h('canvas', { width: w * 2, height: hh * 2, style: `width:${w}px;height:${hh}px;display:block` }), x = c.getContext('2d'); x.scale(2, 2);
+  const ok = vals.filter(v => v != null); if (!ok.length) return c; const lo = Math.min(...ok), hi = Math.max(...ok), sp = hi - lo || 1;
+  if (sel != null) { x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(sel / Math.max(1, vals.length - 1) * (w - 4), 0, Math.max(2, (w - 4) / vals.length), hh); }
+  x.strokeStyle = col; x.lineWidth = 1.2; x.beginPath(); let pen = false;
+  vals.forEach((v, j) => { if (v == null) { pen = false; return; } const px = 2 + j * (w - 4) / Math.max(1, vals.length - 1), py = hh - 3 - (v - lo) / sp * (hh - 6); if (pen) x.lineTo(px, py); else x.moveTo(px, py); pen = true; });
+  x.stroke(); return c;
+}
+function dynWeekBrush(j) {                  // linked: a week clicked here becomes the time selection everywhere
+  const { first } = dynWeeks(), a = (first + j) * WEEK, b = a + WEEK;
+  if (U.mode === 'graph') setBrush(Math.max(0, (a - tmin) / (tmax - tmin)), Math.min(1, (b - tmin) / (tmax - tmin)));
+  requestDraw();
+}
+function panelDynamics() {
+  const { series, mirror, nw, first } = dynWeeks(), pairs = dynPairs(), W = Math.max(160, right.clientWidth - 40);
+  put(right, h('p', { class: 'hint' }, `${nw} weeks, measured from timestamps, senders, message lengths, topics and the word-list mood. `,
+    'Patterns, not diagnoses: a correlation says two things moved together, never why.'));
+  put(right, h('h3', null, 'How the factors move together'));
+  if (!pairs.length) put(right, h('p', { class: 'dim small' }, 'No two factors moved together clearly enough (at least 12 weeks, |r| ≥ 0.35).'));
+  for (const p of pairs) {
+    const A = series[p.a], B = series[p.b];
+    put(right, h('div', { class: 'card dyn' }, h('div', null, dynSentence(p)),
+      h('div', { class: 'small dim' }, `r = ${p.r.toFixed(2)} · ${p.n} weeks` + (p.lag ? ' · one week apart' : ' · same week')),
+      spark(A.v, W, 26, A.side === 1 ? SENDER_COL[1] : SENDER_COL[0]), spark(B.v, W, 26, B.side === 1 ? SENDER_COL[1] : B.side === 0 ? SENDER_COL[0] : '#cfcfcf')));
+  }
+  put(right, h('h3', null, 'Patterns from communication research'));
+  const fmtR = m => (m ? m.r.toFixed(2) : 'n/a'), last = k => { const v = series.find(x => x.name === k); return v ? v.v : null; };
+  const rows = [
+    ['Length mirroring', `My replies follow ${CONTACT}'s message length: r = ${fmtR(mirror[0])}. ${CONTACT}'s follow mine: r = ${fmtR(mirror[1])}.`,
+      'Mirroring the other person\'s effort is a common sign of attunement; a large gap between both sides is worth a look.'],
+  ];
+  const myLat = last('My reply time (median)'), theirLat = last(CONTACT + "'s reply time (median)"), share = last('My share of messages');
+  if (theirLat && share) {
+    const pw = []; for (let j = 1; j < nw; j++) if (share[j] != null && share[j - 1] != null && theirLat[j] != null && theirLat[j - 1] != null && share[j] - share[j - 1] > 8 && theirLat[j] > theirLat[j - 1] * 1.5) pw.push(j);
+    rows.push(['Pursue and withdraw', pw.length ? `${pw.length} week(s) where I wrote clearly more while ${CONTACT} answered clearly later.` : 'No week where one side wrote more while the other pulled back.',
+      'One person pushing while the other answers less is a well-known loop in close relationships; single weeks are normal, a long run is a pattern.', pw]);
+  }
+  if (myLat && theirLat) {
+    const m = arr => { const v = arr.filter(x => x != null).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : null; }, a = m(myLat), b = m(theirLat);
+    if (a != null && b != null) rows.push(['Responsiveness', `Typical reply time: me ${a.toFixed(0)} min, ${CONTACT} ${b.toFixed(0)} min.`, 'A steady difference is personal style; a growing one over the weeks above is the interesting part.']);
+  }
+  for (const [title, text, note, weeks] of rows) put(right, h('div', { class: 'card dyn' }, h('h4', null, title), h('div', null, text), h('div', { class: 'small dim' }, note),
+    weeks && weeks.length ? h('div', { class: 'row' }, weeks.slice(0, 12).map(j => h('button', { class: 'small', onclick: () => dynWeekBrush(j) }, new Date((first + j) * WEEK * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })))) : null));
+  put(right, h('h3', null, 'All factors by week'), h('p', { class: 'hint' }, 'Click a line to select that week on the timeline.'));
+  for (const s of series) {
+    const cv = spark(s.v, W, 30, s.side === 1 ? SENDER_COL[1] : s.side === 0 ? SENDER_COL[0] : '#cfcfcf');
+    cv.style.cursor = 'pointer'; cv.addEventListener('click', ev => { const j = Math.round((ev.offsetX - 2) / (W - 4) * (nw - 1)); dynWeekBrush(Math.max(0, Math.min(nw - 1, j))); });
+    const ok = s.v.filter(v => v != null);
+    put(right, h('div', { class: 'dynrow' }, h('div', { class: 'small' }, s.name, h('span', { class: 'dim' }, ok.length ? `  ${Math.min(...ok).toFixed(s.unit === 'bits' ? 1 : 0)}-${Math.max(...ok).toFixed(s.unit === 'bits' ? 1 : 0)} ${s.unit}` : '')), cv));
+  }
+}
+
+// ---------------------------------------------------------------- command palette (Ctrl+K): everything is two keystrokes away
+let palEl = null;
+function palItems(q) {
+  const out = [], add = (group, label, sub, run, hay) => out.push({ group, label, sub, run, hay: (hay || label + ' ' + (sub || '')).toLowerCase() });
+  [['graph', 'Graph'], ['time', 'Time'], ['week', 'Weekday × hour'], ['mood', 'Mood'], ['topic', 'Topics'], ['sender', 'Sender'], ['length', 'Length']]
+    .forEach(([k, l]) => add('View', l, 'Layout', () => setMode(k)));
+  tabs.forEach(([k, l]) => add('Sidebar', l, 'open on the right', () => { U.tab = k; renderRight(); }));
+  add('Action', 'Reset view', 'fit everything', () => (U.mode === 'graph' ? gFit(true) : resetView(true)));
+  add('Action', 'Graph settings on/off', 'filters, groups, forces', () => { setMode('graph'); GS.hidePanel = !GS.hidePanel; persistSoon(); gPanel(); });
+  add('Action', 'Legend on/off', '', () => { setMode('graph'); GS.legend = !GS.legend; persistSoon(); gLegend(); });
+  add('Action', 'Clear highlight', 'clear the search', () => setQuery(''));
+  add('Action', 'Save as HTML', 'with your notes', saveHtml);
+  liveTopics().forEach(k => { const t = D.topics[k]; add('Topic', topicLabel(t), (t.size || 0) + ' messages · highlight in the graph', () => setQuery('thema:' + topicLabel(t))); });
+  D.findings.forEach(f => add('Finding', f.title, clip(f.claim || '', 80), () => { U.tab = 'find'; renderRight(); const el = document.getElementById(cardId(String(f.id))); if (el) el.scrollIntoView({ block: 'center' }); }));
+  for (const i of IMG.keys()) add('Image', clip(IMG.get(i).desc, 90), who(i) + ' · ' + fmtD(ts[i]), () => { focusMsg(i); U.tab = 'msg'; renderRight(); }, IMG.get(i).desc + ' ' + IMG.get(i).text);
+  if (q.length >= 2) {
+    let n = 0;
+    for (let r = N - 1; r >= 0 && n < 40; r--) { const i = ord[r]; if (lowerOf(i).includes(q)) { n++; add('Message', clip(M.text[i].replace(/\s+/g, ' '), 90), who(i) + ' · ' + fmtD(ts[i]), () => focusMsg(i), lowerOf(i)); } }
+    if (/^[a-zäöüß]+:./i.test(q)) add('Query', q, 'highlight in the graph (like the search box)', () => setQuery(q));
+  }
+  if (!q) return out.filter(it => it.group !== 'Message').slice(0, 60);
+  const words = q.split(/\s+/).filter(Boolean);
+  return out.map(it => { let sc = 0; for (const w of words) { const p = it.hay.indexOf(w); if (p < 0) return null; sc += p === 0 ? 0 : it.label.toLowerCase().startsWith(w) ? 1 : 3 + p / 100; } return [sc + (it.group === 'Message' ? 2 : 0), it]; })
+    .filter(Boolean).sort((a, b) => a[0] - b[0]).slice(0, 60).map(x => x[1]);
+}
+function palRanked(q) {   // groups stay together, ordered by their best hit (sort is stable, so the score order holds inside a group)
+  const raw = palItems(q), rank = new Map(); raw.forEach(it => { if (!rank.has(it.group)) rank.set(it.group, rank.size); });
+  return raw.slice().sort((a, b) => rank.get(a.group) - rank.get(b.group));
+}
+function setQuery(q) { if (U.mode !== 'graph') setMode('graph'); GS.q = q; persistSoon(); gSearch(); gPanel(); }
+function openPalette() {
+  if (palEl) return; let sel = 0, items = [];
+  const input = h('input', { type: 'text', placeholder: 'Search messages, topics, findings, images, views …   (topic:  image:  finding:  sender:  mood:)', 'aria-label': 'Command palette' });
+  const list = h('div', { class: 'pl', role: 'listbox' });
+  const draw = () => {
+    list.textContent = ''; let g = '';
+    items.forEach((it, j) => { if (it.group !== g) { g = it.group; list.append(h('div', { class: 'pg' }, g)); }
+      list.append(h('div', { class: 'pi' + (j === sel ? ' on' : ''), role: 'option', onmousedown: ev => { ev.preventDefault(); run(j); } }, h('span', null, it.label), it.sub ? h('span', { class: 'ps' }, it.sub) : null)); });
+    if (!items.length) list.append(h('div', { class: 'pg' }, 'Nothing found'));
+    const on = list.querySelector('.pi.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  };
+  const close = () => { if (palEl) { palEl.remove(); palEl = null; } };
+  const run = j => { const it = items[j]; close(); if (it) it.run(); };
+  input.addEventListener('input', () => { items = palRanked(input.value.trim().toLowerCase()); sel = 0; draw(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') sel = Math.min(items.length - 1, sel + 1); else if (e.key === 'ArrowUp') sel = Math.max(0, sel - 1);
+    else if (e.key === 'Enter') return run(sel); else if (e.key === 'Escape') return close(); else return; e.preventDefault(); draw();
+  });
+  palEl = h('div', { id: 'pal', onmousedown: e => { if (e.target === palEl) close(); } }, h('div', { class: 'pb' }, input, list, h('div', { class: 'pf' }, '↑↓ select · Enter open · Esc close')));
+  document.body.append(palEl); items = palRanked(''); draw(); input.focus();
+}
+addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); }
+  else if (e.key === '/' && !typing && !palEl) { e.preventDefault(); openPalette(); }
+});
 window.__explorer = { N, get nvis() { return nVis; }, setMode, select: focusMsg, get F() { return U.f; }, recompute: rebuild, get S() { return S; }, stateJson, MODES: ['graph', 'time', 'week', 'mood', 'topic', 'sender', 'length'],
   graph: { get nodes() { return G.n; }, get links() { return G.m; }, get alpha() { return sim.alpha; }, get running() { return sim.running; }, get ticks() { return sim.ticks; }, get hover() { return U.ghover; }, get groups() { return GS.groups; }, get forces() { return GS.force; }, get view() { return GV; }, get fixed() { return Object.keys(GS.fixed).length; }, tick: gTick, draw: () => gDraw(), motion: (moving, lite) => { G.moving = !!moving; G.lite = !!lite; }, fit: () => { gIntro = 1; gFit(false); }, step: now => gStep(now), hit: gHit, get fx() { return G.fx; }, get vis() { return G.nVis; }, get brush() { return brush(); }, setBrush, togglePlay, get playing() { return play.on; }, focus: gFocus, get focusPath() { return U.focus.slice(); }, ins: () => INS || computeIns(), get tp() { return TPL.length; }, colorBy: gColorBy, ap: i => G.ap[i], vt: i => G.vt[i], pos: i => [G.X[i], G.Y[i]], kind: i => G.kind[i], index: k => G.keyIdx.get(k), hov: gHover } };
 })();

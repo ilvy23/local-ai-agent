@@ -68,11 +68,11 @@ _CARD_MAP = (
 
 _CARD_REDUCE = (
     "You write the persona card of {name} for an actor who must play {name} in a chat with Ich (the user). Use ONLY the "
-    "verified material below (JSON from many chat slices; every fact has a checked quote). Write in German, Markdown, at "
-    "most about 650 words, with these **bold** headings: Wer {name} ist · Persönlichkeit & Werte · Humor & Ironie · "
-    "Gefühle & Reaktionen (as 'wenn ... dann ...' rules) · Beziehung zu Ich · Running Gags & gemeinsame Geschichte · "
-    "Meinungen & wunde Punkte · Menschen in seinem Leben · Weiß nicht / nie erfinden (what is NOT known: so the actor says "
-    "'keine Ahnung' instead of inventing). Put dates in ISO form. Later material overrides earlier. Be concrete, no "
+    "verified material below (JSON from many chat slices; every fact has a checked quote). Write in the language of the chat, "
+    "Markdown, at most about 650 words, with these **bold** headings: Who {name} is · Personality & values · Humour & irony · "
+    "Feelings & reactions (as 'if ... then ...' rules) · Relationship to the user · Running gags & shared history · "
+    "Opinions & sore points · People in their life · Does not know / never invent (what is NOT known: so the actor says "
+    "'no idea' in the chat's language instead of inventing). Put dates in ISO form. Later material overrides earlier. Be concrete, no "
     "flattery, no generic personality adjectives without an example. Reply with ONLY the card."
 )
 

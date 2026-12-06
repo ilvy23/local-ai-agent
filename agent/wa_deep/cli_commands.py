@@ -87,8 +87,10 @@ def register(wa_app: typer.Typer) -> None:
 
         topics = T.cluster(ctx)
         edges = runtime.edges_for(store.conn, ctx, cfg, console)
+        from agent.wa_deep.context import seen_images
+
         data = render.build_data(ctx, scores=sig["scores"], topics=topics, edges=edges, series=sig["series"], epochs=sig["epochs"],
-                                 notes=[sig["note"]] if sig["note"] else [], **kw)
+                                 notes=[sig["note"]] if sig["note"] else [], images=seen_images(store.conn, ctx.chat_jid), **kw)
         path = render.write_report(runtime.report_dir(cfg), ctx.other, kind, render.render_html(data))
         console.print(f"Explorer written: {path}")
         return path

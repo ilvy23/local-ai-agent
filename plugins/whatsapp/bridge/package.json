@@ -6,13 +6,14 @@
   "description": "Read-only WhatsApp companion bridge for the companion agent (localhost HTTP API).",
   "scripts": {
     "start": "node index.js",
-    "test": "node test-smoke.js"
+    "test": "node test-smoke.js && node test-media.js"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "6.7.23",
     "better-sqlite3": "^11.10.0",
     "pino": "^9.6.0",
-    "qrcode-terminal": "^0.12.0"
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.6"
   },
   "engines": {
     "node": ">=20"

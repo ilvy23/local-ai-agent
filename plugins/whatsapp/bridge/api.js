@@ -3,6 +3,7 @@
 // except through the injected `state` provider.
 import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 const HOST = "127.0.0.1";
 
@@ -50,6 +51,23 @@ export function createServer({ store, token, state }) {
       let limit = parseInt(url.searchParams.get("limit") || "500", 10) || 500;
       limit = Math.max(1, Math.min(limit, 2000));
       return json(res, 200, store.messagesSince(since, limit));
+    }
+
+    if (path === "/media" && method === "GET") {
+      const since = parseInt(url.searchParams.get("since") || "0", 10) || 0;
+      return json(res, 200, store.mediaSince(since, 200));
+    }
+
+    if (path === "/media/file" && method === "GET") {
+      const hit = store.mediaFile(url.searchParams.get("id") || "", url.searchParams.get("kind"));
+      if (!hit) return json(res, 404, { error: "not_found" });
+      try {
+        const buf = readFileSync(hit.path);
+        res.writeHead(200, { "content-type": hit.mime, "content-length": buf.length });
+        return res.end(buf);
+      } catch {
+        return json(res, 410, { error: "file gone" });
+      }
     }
 
     if (path === "/contacts" && method === "GET") {

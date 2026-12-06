@@ -226,6 +226,8 @@ def allows(name: str, arguments: dict[str, Any], level_is_caution: bool) -> bool
             target = Path(str(arguments["path"])).expanduser().resolve()
         except (OSError, ValueError):
             return False
+        if ".git" in target.parts:   # hooks and config there run code on the next git command: always ask
+            return False
         return _RANK[mode_for(target)] >= _RANK[MEDIUM]
     if name == SHELL_TOOL:
         command = str(arguments.get("command", ""))

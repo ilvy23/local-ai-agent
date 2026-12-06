@@ -130,6 +130,15 @@ def _install_hooks() -> None:
             pass
 
 
+def bridge_env(config: dict) -> dict[str, str]:
+    """The bridge's environment: ours, plus WA_DOWNLOAD_IMAGES=1 when whatsapp.download_images is on (opt-in: it writes
+    the photos of 1:1 chats to disk so the analysis can let a vision model look at them)."""
+    env = dict(os.environ)
+    if (config.get("whatsapp") or {}).get("download_images") is True:
+        env["WA_DOWNLOAD_IMAGES"] = "1"
+    return env
+
+
 def ensure_running(config: dict) -> Result:
     """Make sure the bridge is reachable, starting it detached if it makes sense to. Never
     raises - a WhatsApp plumbing hiccup must never block the home screen from opening."""
@@ -155,7 +164,8 @@ def ensure_running(config: dict) -> Result:
             kwargs: dict[str, Any] = {}
             if sys.platform != "win32":
                 kwargs["start_new_session"] = True   # own process group: Ctrl+C in the parent's shell doesn't kill it directly
-            _proc = subprocess.Popen(["node", "index.js"], cwd=bridge_dir, stdout=log, stderr=log, stdin=subprocess.DEVNULL, **kwargs)
+            _proc = subprocess.Popen(["node", "index.js"], cwd=bridge_dir, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
+                                     env=bridge_env(config), **kwargs)
         _install_hooks()
         deadline = time.monotonic() + START_WAIT_S
         while time.monotonic() < deadline:

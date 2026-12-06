@@ -428,3 +428,9 @@ def test_guide_documents_every_api_member():
         assert member in text, member
     for ev in plugin_api.EVENTS:
         assert f"`{ev}`" in text
+
+
+def test_doctor_without_a_plugin_folder_is_not_a_warning(monkeypatch, tmp_path):
+    # a fresh install has no plugin folder yet; that is normal, not something to fix
+    monkeypatch.setattr(plugin_host, "plugin_dir", lambda: tmp_path / "missing")
+    assert plugin_host.doctor(None)[0][0] == "ok"

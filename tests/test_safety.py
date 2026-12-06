@@ -734,3 +734,30 @@ def test_round5_block_reason_comes_from_the_classifier_itself():
     assert block_reason("ls\nrm -rf ~", BASE_CONFIG) == "rm targeting ~"
     assert block_reason("eval 'reboot'", BASE_CONFIG) == "reboot (power state change)"
     assert block_reason(":(){ :|:& };:", BASE_CONFIG) == "fork bomb"
+
+
+@pytest.mark.parametrize("command", [
+    "ksh -c 'rm -rf /'", "fish -c 'rm -rf ~'", "bash -c 'rm -rf /'", "bash -lc 'reboot'", "busybox ash -c 'rm -rf /'",
+    "init 6", "telinit 0", "rm -rf //", "rm -rf //home", "echo x | tee /dev/sda",
+])
+def test_safety_hunt_blocked(command):
+    assert classify(command) is RiskLevel.BLOCKED
+
+
+@pytest.mark.parametrize("command", [
+    "ksh -c 'ls'", "git push -f origin main", "git push origin +main", "git clean -fdx", "wipefs -a /dev/sda",
+    "passwd -d root", "useradd -o -u 0 evil", "chmod 777 /etc/passwd", "truncate -s 0 /etc/passwd", "init q",
+])
+def test_safety_hunt_dangerous(command):
+    assert classify(command) is RiskLevel.DANGEROUS
+
+
+def test_safety_hunt_ordinary_commands_keep_their_tier():
+    assert classify("git push origin main") is RiskLevel.CAUTION
+    assert classify("git clean -n") is RiskLevel.CAUTION
+    assert classify("chmod 644 ./x") is RiskLevel.CAUTION
+
+
+def test_a_malformed_safety_section_does_not_crash():
+    assert classify_command("ls", {"safety": None}) is RiskLevel.SAFE
+    assert classify_command("rm -rf /", {"safety": [1]}) is RiskLevel.BLOCKED

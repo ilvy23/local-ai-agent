@@ -87,6 +87,20 @@ class BridgeClient:
     def chats(self) -> dict[str, Any]:
         return self._request("GET", "/chats")
 
+    def media(self, since: int = 0) -> dict[str, Any]:
+        """Images the bridge saved (metadata only), paged by rowid like /messages."""
+        return self._request("GET", "/media", params={"since": since})
+
+    def media_file(self, msg_id: str, kind: str = "full") -> bytes:
+        """One saved image ("full" as sent, or "thumb") as bytes."""
+        try:
+            response = self._client.get("/media/file", params={"id": msg_id, "kind": kind},
+                                        headers={"X-Bridge-Token": self._read_token()})
+        except httpx.HTTPError as exc:
+            raise BridgeError(f"Can't reach the WhatsApp bridge — {_HELP}") from exc
+        response.raise_for_status()
+        return response.content
+
     def lid_map(self) -> dict[str, Any]:
         """@lid -> phone-JID pairs the bridge observed on live message keys."""
         return self._request("GET", "/lid-map")

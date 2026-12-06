@@ -511,12 +511,17 @@ fi
 # ---- 5. ollama
 step "Ollama (the engine that runs the AI)"
 OLLAMA_READY=0
+OLLAMA_FAILED=0
+OLLAMA_MARK="$STATE_BASE/nightage/ollama-install-failed"
 if [ "$NO_OLLAMA" = 1 ]; then
-  info "Skipped (--no-ollama). Nightage can use an Ollama on another computer: set ollama.host in its settings."
-elif have ollama; then
-  ok "Ollama is already installed: $(ollama --version 2>/dev/null | head -n 1)"; OLLAMA_READY=1
+  info "Skipped (--no-ollama). Nightage can use an Ollama on another computer: export OLLAMA_HOST=http://<its address>:11434"
+  info "(or set ollama.host in its settings)."
+elif have ollama && [ ! -f "$OLLAMA_MARK" ]; then
+  # without a running server `ollama --version` prints a warning line first
+  ok "Ollama is already installed: $(ollama --version 2>/dev/null | grep -i 'version' | grep -iv 'warning' | head -n 1)"; OLLAMA_READY=1
 else
-  warn "Ollama is not installed. It is the program that actually runs the AI model, on your own computer."
+  if [ -f "$OLLAMA_MARK" ]; then warn "The last Ollama installation did not finish, so parts of it may be missing. It is offered again."
+  else warn "Ollama is not installed. It is the program that actually runs the AI model, on your own computer."; fi
   case "$OS" in
     Darwin)
       if have brew; then
@@ -535,7 +540,12 @@ else
         OSCRIPT="${TMPD:-/tmp}/ollama-install.sh"
         fetch_to "$OLLAMA_SH_URL" "$OSCRIPT"
         [ "$DRY" != 1 ] && info "Downloaded $(wc -l <"$OSCRIPT" | tr -d ' ') lines, sha256 $(sha_of "$OSCRIPT") (the vendor does not publish a checksum for this script)"
-        run sh "$OSCRIPT" && OLLAMA_READY=1
+        if run sh "$OSCRIPT"; then OLLAMA_READY=1; rm -f "$OLLAMA_MARK"; else
+          # e.g. the download broke off: what is on disk now may be half an install, so do not build on it (and retry next run)
+          OLLAMA_FAILED=1
+          [ "$DRY" != 1 ] && mkdir -p "$STATE_BASE/nightage" && : >"$OLLAMA_MARK"
+          warn "The Ollama installer stopped with an error (see above). Run this installer again to retry."
+        fi
       else
         info "Manual options, your choice:"
         info "  1) the line above, yourself, in a terminal;"
@@ -546,7 +556,7 @@ else
   esac
 fi
 
-if [ "$OLLAMA_READY" = 1 ] || have ollama; then
+if [ "$OLLAMA_FAILED" != 1 ] && { [ "$OLLAMA_READY" = 1 ] || have ollama; }; then
   if [ "$DRY" != 1 ] && ! ollama list >/dev/null 2>&1; then
     warn "The Ollama server is not answering."
     if ask "Start it now in the background (ollama serve)?" y; then
@@ -567,9 +577,14 @@ else
   [ -n "$MODEL_OVERRIDE" ] && { MODEL="$MODEL_OVERRIDE"; MSIZE=0; }
   if [ -n "$MODEL_OVERRIDE" ]; then info "Using the model you asked for: $MODEL"
   else info "For this computer (about $(human_size "$PM_BUDGET") usable for a model, from $PM_SRC) the best fit is: $MODEL  (download about $(human_size "$MSIZE"))"; fi
-  if [ "$NO_OLLAMA" = 1 ] || { ! have ollama && [ "$DRY" != 1 ]; }; then
-    info "Ollama is not available here, so nothing is downloaded now. Run this installer again once Ollama is installed,"
-    info "or later:  ollama pull $MODEL   then   nightage models use $MODEL"
+  if [ "$NO_OLLAMA" = 1 ] || [ "$OLLAMA_FAILED" = 1 ] || { ! have ollama && [ "$DRY" != 1 ]; }; then
+    # An Ollama on another computer (OLLAMA_HOST) that already has the model: use it from there.
+    if [ -n "${OLLAMA_HOST:-}" ] && [ "$DRY" != 1 ] && "$NBIN" models use "$MODEL" --yes >/dev/null 2>&1; then
+      ok "Using $MODEL from the Ollama at $OLLAMA_HOST"
+    else
+      info "Ollama is not available here, so nothing is downloaded now. Run this installer again once Ollama is installed,"
+      info "or later:  ollama pull $MODEL   then   nightage models use $MODEL"
+    fi
   else
     if [ "$DRY" != 1 ] && ollama list 2>/dev/null | awk 'NR>1{print $1}' | grep -qxF "$MODEL"; then
       ok "$MODEL is already downloaded"

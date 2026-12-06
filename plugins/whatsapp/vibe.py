@@ -37,17 +37,17 @@ REPLY_WINDOW_S = 20 * 60
 _CUES: list[tuple[re.Pattern, str]] = [(re.compile(p, re.IGNORECASE), label) for p, label in [
     (r"\bna (klar|toll|super|prima|bravo|dann|sowas)\b", "'na klar/toll/super' (typisch sarkastisch)"),
     (r"\bja,? ?(nee|ne|klar|sicher|genau)\b", "'ja klar/nee/sicher' (oft abwertend)"),
-    (r"\b(wow|super|toll|prima|großartig|wunderbar|fantastisch|geil|bravo)\b.{0,40}[🙄🙃😒😏😑]", "Lob + Augenroll-Emoji"),
-    (r"\bwie (immer|schön|toll|originell|überraschend|unerwartet)\b", "'wie immer / wie schön'"),
+    (r"\b(wow|super|toll|prima|großartig|wunderbar|fantastisch|geil|bravo)\b.{0,40}[🙄🙃😒😏😑]", "praise + eye-roll emoji"),
+    (r"\bwie (immer|schön|toll|originell|überraschend|unerwartet)\b", "'wie immer / wie schön' (as always / how nice)"),
     (r"\bsehr (witzig|lustig|nett|originell|gut)\b", "'sehr witzig/nett'"),
-    (r"\b(danke für nichts|was für eine überraschung|wer hätte das gedacht|das hätte ich nie gedacht)\b", "Floskel der Ironie"),
-    (r"\b(echt jetzt|ach wirklich|ach nee|achso|aha)\b[?!.]*", "Rückfrage/Ausruf mit Spott"),
-    (r"\bich bin (beeindruckt|begeistert|überwältigt|gerührt)\b", "übertriebenes Gefühl"),
-    (r"\b(natürlich|selbstverständlich|sicherlich|logisch)\b[ ,.!]*$", "'natürlich.' als Satzende"),
+    (r"\b(danke für nichts|was für eine überraschung|wer hätte das gedacht|das hätte ich nie gedacht)\b", "stock ironic phrase"),
+    (r"\b(echt jetzt|ach wirklich|ach nee|achso|aha)\b[?!.]*", "mocking question or exclamation"),
+    (r"\bich bin (beeindruckt|begeistert|überwältigt|gerührt)\b", "exaggerated feeling"),
+    (r"\b(natürlich|selbstverständlich|sicherlich|logisch)\b[ ,.!]*$", "'natürlich.' (of course.) as the ending"),
     (r"[🙄🙃😒😏🤡😑]", "Ironie-Emoji"),
-    (r"(/s\b|\bironie\b|\bsarkasmus\b|\bxd+\b)", "ausdrücklich markiert"),
-    (r"([a-zäöü])\1{2,}\b", "gedehnter Buchstabe (sooo, jaaa)"),
-    (r"(?-i:\b[A-ZÄÖÜ]{4,}\b)", "GROSSBUCHSTABEN"),
+    (r"(/s\b|\bironie\b|\bsarkasmus\b|\bxd+\b)", "marked explicitly"),
+    (r"([a-zäöü])\1{2,}\b", "stretched letters (sooo, yeees)"),
+    (r"(?-i:\b[A-ZÄÖÜ]{4,}\b)", "CAPITALS"),
     (r"\.\.\.|…", "Auslassungspunkte"),
 ]]
 _LAUGH = re.compile(r"(haha|hihi|lol|lmao|xd+|😂|🤣|💀|😆)", re.IGNORECASE)
@@ -237,19 +237,19 @@ def format_vibe(v: dict[str, Any] | None, *, for_prompt: bool = False) -> str:
         return ""
     last = v.get("last_message") or {}
     lines = [
-        f"Stimmung: {v.get('tone', '?')} · Energie {v.get('energy', '?')} · {v.get('register', '')}".rstrip(" ·"),
-        f"Letzte Nachricht — wörtlich: {last.get('literal', '?')}",
-        f"Letzte Nachricht — gemeint: {last.get('intended', '?')} "
-        f"(Ironie: {last.get('irony', '?')}, Sicherheit {last.get('confidence', '?')}; Hinweis: {last.get('cue', '-')})",
-        f"Beziehung: {v.get('relationship', '?')}",
-        f"So antwortest du sonst: {v.get('how_ich_answers', '?')}",
-        f"Antwort-Haltung: {v.get('reply_stance', '?')}",
+        f"Mood: {v.get('tone', '?')} · energy {v.get('energy', '?')} · {v.get('register', '')}".rstrip(" ·"),
+        f"Last message - literally: {last.get('literal', '?')}",
+        f"Last message - meant: {last.get('intended', '?')} "
+        f"(irony: {last.get('irony', '?')}, confidence {last.get('confidence', '?')}; cue: {last.get('cue', '-')})",
+        f"Relationship: {v.get('relationship', '?')}",
+        f"How you usually answer: {v.get('how_ich_answers', '?')}",
+        f"Reply stance: {v.get('reply_stance', '?')}",
     ]
     avoid = v.get("avoid") or []
     if avoid:
-        lines.append("Vermeiden: " + "; ".join(str(a) for a in avoid))
+        lines.append("Avoid: " + "; ".join(str(a) for a in avoid))
     earlier = v.get("irony_earlier") or []
     if earlier and not for_prompt:
-        lines.append("Frühere Ironie im Chat:")
+        lines.append("Earlier irony in this chat:")
         lines += [f"  - {e.get('when', '?')}: “{e.get('text', '')}” → {e.get('meant', '')}" for e in earlier[:3] if isinstance(e, dict)]
     return "\n".join(lines)

@@ -1490,7 +1490,7 @@ def run_repl(
 
         if not user_input:
             continue
-        if user_input == "/quit":
+        if user_input in ("/quit", "/exit"):
             break
         if user_input == "/help":
             console.print(HELP_TEXT)
@@ -1835,7 +1835,7 @@ def _run_repl_stateless(
 
         if not user_input:
             continue
-        if user_input == "/quit":
+        if user_input in ("/quit", "/exit"):
             break
         if user_input == "/help":
             console.print(HELP_TEXT)

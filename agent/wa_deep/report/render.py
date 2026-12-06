@@ -23,7 +23,7 @@ def _esc(obj) -> str:
 def build_data(ctx, *, title: str = "", scores: dict | None = None, topics: dict | None = None, edges: list[dict] | None = None,
                findings: list[dict] | None = None, epochs: list[dict] | None = None,
                stats: dict | None = None, notes: list[str] | None = None, series: list[dict] | None = None, report_id: str = "",
-               taste: list[dict] | None = None) -> dict:
+               taste: list[dict] | None = None, images: dict | None = None) -> dict:
     """Columnar message arrays (small file, fast load) plus topics, typed edges and findings.
     Optional graph-view entities: taste (songs/bands) as [{label, msgs: [message numbers n]}]."""
     scores = scores or {}
@@ -32,7 +32,7 @@ def build_data(ctx, *, title: str = "", scores: dict | None = None, topics: dict
     fp = ctx.fingerprint()
     rid = report_id or f"{ctx.chat_jid}:{fp[1]}:{fp[4]}"
     data = {
-        "meta": {"id": rid, "title": title or f"Chat mit {ctx.other}", "me": ctx.me, "other": ctx.other, "generated": datetime.now().isoformat(timespec="minutes"),
+        "meta": {"id": rid, "title": title or f"Chat with {ctx.other}", "me": ctx.me, "other": ctx.other, "generated": datetime.now().isoformat(timespec="minutes"),
                  "version": EXPLORER_VERSION, "n": len(ctx.msgs), "first": day_of(ctx.msgs[0].ts) if ctx.msgs else "", "last": day_of(ctx.msgs[-1].ts) if ctx.msgs else "",
                  "warning": "Contains private chat text. Do not share.", "notes": notes or [], "stats": stats or {}},
         "msgs": {"n": [m.n for m in ctx.msgs], "ts": [m.ts for m in ctx.msgs], "me": [int(m.from_me) for m in ctx.msgs],
@@ -46,9 +46,33 @@ def build_data(ctx, *, title: str = "", scores: dict | None = None, topics: dict
         "epochs": [{"start": e["start"], "end": e["end"], "label": e.get("label", "")} for e in (epochs or [])],
         "series": [{"start": w["start"], "z": w.get("z")} for w in (series or [])][:600],
     }
+    if images:
+        data["images"] = image_rows(images, {m.id: i for i, m in enumerate(ctx.msgs)})
     if taste:
         data["taste"] = [{"label": str(e["label"]), "msgs": [int(n) for n in e["msgs"]]} for e in taste if e.get("label") and e.get("msgs")]
     return data
+
+
+def image_rows(seen: dict, index_of: dict) -> list[dict]:
+    """Only images a vision model looked at (msg_id -> {description, kind, text, model, viewed_at, thumb | thumb_path}), each
+    tied to its message index. A thumbnail file that is gone drops the picture but keeps what the model saw."""
+    import base64
+
+    out = []
+    for mid, v in seen.items():
+        if mid not in index_of or not v.get("description"):
+            continue
+        thumb = v.get("thumb")
+        if not thumb and v.get("thumb_path"):
+            try:
+                thumb = "data:image/jpeg;base64," + base64.b64encode(Path(v["thumb_path"]).read_bytes()).decode()
+            except OSError:
+                thumb = ""
+        if not re.match(r"data:image/(jpeg|png|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$", thumb or ""):
+            thumb = ""    # embedded pictures only: a URL would make the private page fetch something from the network
+        out.append({"i": index_of[mid], "thumb": thumb, "desc": v["description"], "kind": v.get("kind") or "", "text": v.get("text") or "",
+                    "model": v.get("model") or "", "seen": str(v.get("viewed_at") or "")[:16]})
+    return sorted(out, key=lambda r: r["i"])
 
 
 def render_html(data: dict, state: dict | None = None) -> str:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agent.doctor.core import Context, check, info, ok, warn
+from agent.doctor.core import Context, check, info, ok, warn, web_installed
 
 
 @check("ports.ollama", "ports", "Port 11434 (Ollama)", requires=())
@@ -32,6 +32,8 @@ def vulkan_port(ctx: Context):
 
 @check("ports.web", "ports", "Port 8420 (web interface)")
 def web_port(ctx: Context):
+    if not web_installed():
+        return None
     if ctx.p.port_open("127.0.0.1", 8420):
         return info("in use: `nightage web` (or something else) is already listening there; a second one would not start")
     return ok("free")

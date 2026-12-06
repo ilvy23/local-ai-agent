@@ -91,12 +91,14 @@ def _app_entries() -> list[Entry]:
         Entry("Web GUI (browser version, needs the access token)", ["web"]),
         Entry("Show the web access token", ["web-token"]),
     ]
-    if profiles.active_name() == profiles.PHONE:          # phone profile: no browser GUI (needs the `web` dependency group, heavy)
+    import importlib.util
+    # phone profile: no browser GUI (needs the `web` dependency group, heavy); some editions ship without it at all
+    if profiles.active_name() == profiles.PHONE or importlib.util.find_spec("agent.web") is None:
         entries = []
     if _private_apps is not None:                          # private edition: its extra apps come first
         entries = _private_apps.menu_entries(Entry) + entries
-    return entries or [Entry("The browser version is not part of the phone profile", call=lambda console: console.print(
-        "The browser version needs the `web` dependency group, which the phone profile leaves out."))]
+    return entries or [Entry("The browser version is not part of this install", call=lambda console: console.print(
+        "The browser version is not part of this install (the phone profile leaves it out, and so does the public edition)."))]
 
 
 # ----------------------------------------------------------------------------- code sessions picker

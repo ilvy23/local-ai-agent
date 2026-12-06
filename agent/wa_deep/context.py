@@ -55,6 +55,27 @@ def _slot(row) -> tuple[str, bool]:
     return MEDIA.get(t, f"[{t or 'message'}]"), False
 
 
+def seen_images(conn, chat_jid: str) -> dict[str, dict]:
+    """msg_id -> what a vision model saw (wa_media_vision, written by the WhatsApp plugin). Empty when no model has looked at
+    any image of this chat, or the tables do not exist: an image nobody looked at stays a plain "[image]"."""
+    import sqlite3
+
+    try:
+        rows = conn.execute(
+            "SELECT v.msg_id, v.description, v.kind, v.text_in_image, v.model, v.viewed_at, m.thumb_path FROM wa_media_vision v "
+            "JOIN wa_media m ON m.msg_id = v.msg_id WHERE m.chat_jid = ?", (chat_jid,)).fetchall()
+    except sqlite3.Error:
+        return {}
+    return {r[0]: {"description": r[1], "kind": r[2] or "", "text": r[3] or "", "model": r[4], "viewed_at": r[5], "thumb_path": r[6]}
+            for r in rows}
+
+
+def _seen_slot(text: str, seen: dict) -> str:
+    caption = text[len("[image]"):].strip() if text.startswith("[image]") else text
+    inner = seen["description"] + (f"; text in the image: {seen['text']}" if seen["text"] else "")
+    return f"[image: {inner}]" + (f" {caption}" if caption else "")
+
+
 def parse_mid(s) -> int | None:
     s = str(s or "").strip().lower()
     if s.startswith("m") and s[1:].isdigit():
@@ -91,6 +112,7 @@ class ChatContext:
         ids = [r["id"] for r in rows]
         mapping, rebuilt = _stable_map(conn, chat_jid, ids, persist)
         names = _names(conn, rows)
+        seen = seen_images(conn, chat_jid)
         label = other or _chat_label(conn, chat_jid)
         msgs: list[Msg] = []
         for r in rows:
@@ -98,6 +120,8 @@ class ChatContext:
             if (since is not None and ts < since) or (until is not None and ts > until):
                 continue
             text, is_text = _slot(r)
+            if r["id"] in seen:
+                text, is_text = _seen_slot(text, seen[r["id"]]), True
             who = me if r["from_me"] else (names.get(r["sender_jid"]) or label)
             msgs.append(Msg(mapping[r["id"]], r["id"], ts, bool(r["from_me"]), who, text, (r["type"] or "").lower(), is_text))
         return cls(chat_jid, msgs, other=label, me=me, rebuilt=rebuilt)
@@ -246,4 +270,4 @@ def _chat_label(conn, chat_jid: str) -> str:
         r = conn.execute(f"SELECT name FROM {table} WHERE jid = ?", (chat_jid,)).fetchone()
         if r and r["name"]:
             return r["name"]
-    return "Gegenüber"        # neutral label, never a gendered noun (plan 3.13)
+    return "the other person"        # neutral label, never a gendered noun (plan 3.13)

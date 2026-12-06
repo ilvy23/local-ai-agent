@@ -351,24 +351,13 @@ def chat(
             _unload_models_on_exit(console, client, config)
 
 
-@app.command("web-token")
-def web_token() -> None:
-    """Print the access token the web GUI asks for (created on first use)."""
-    from agent.web.auth import TOKEN_PATH, get_token
-
-    typer.echo(get_token())
-    typer.echo(f"(stored in {TOKEN_PATH})", err=True)
-
-
-def _tailscale_ip() -> str | None:
-    """This machine's tailnet IPv4, or None when Tailscale is missing or logged out."""
-    import subprocess
-
-    try:
-        out = subprocess.run(["tailscale", "ip", "-4"], capture_output=True, text=True, timeout=5).stdout.split()
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return out[0] if out else None
+# The web GUI registers its own commands; it is not part of every install.
+try:
+    from agent.web.cli import register as _register_web
+except ImportError:
+    pass
+else:
+    _register_web(app)
 
 
 @app.command()
@@ -380,52 +369,6 @@ def demo(
     from agent.ui.demo import run_demo
 
     raise typer.Exit(run_demo(delay=delay, plain=True if plain else None))
-
-
-@app.command("web-trust")
-def web_trust(
-    ip: str = typer.Argument(None, help="Tailnet address of a device that never needs the token."),
-    remove: bool = typer.Option(False, "--remove", help="Stop trusting this address."),
-) -> None:
-    """List, add or remove addresses that skip the web access token (no argument lists them)."""
-    from agent.web.auth import set_trusted, trusted_ips
-
-    if ip:
-        try:
-            ips = set_trusted(ip, not remove)
-        except ValueError as e:
-            typer.echo(str(e), err=True)
-            raise typer.Exit(1) from None
-    else:
-        ips = trusted_ips()
-    typer.echo("\n".join(sorted(ips)) or "(none)")
-
-
-@app.command()
-def web(
-    host: str = typer.Option(None, help="Address to listen on. Default: your Tailscale address if Tailscale is up, else 127.0.0.1."),
-    port: int = typer.Option(8420, help="Port to listen on."),
-) -> None:
-    """Start the web GUI. Every API call needs the access token (`nightage web-token`)."""
-    try:
-        import uvicorn
-    except ImportError:
-        typer.echo("The web GUI needs its extra packages: uv sync --group web", err=True)
-        raise typer.Exit(1) from None
-    from agent.config import load_config as _load
-    from agent.web.auth import auth_enabled, get_token
-
-    if host is None:
-        host = _tailscale_ip() or "127.0.0.1"
-    if auth_enabled():
-        get_token()                                    # create the token file before the first request
-        typer.echo(f"Access token: run `{brand.CMD} web-token`")
-    else:
-        typer.echo("WARNING: AGENT_WEB_AUTH=off - the API is open to anyone who can reach this address.", err=True)
-    if host not in ("127.0.0.1", "localhost", "::1"):
-        typer.echo(f"Listening on {host}:{port} - reachable from other devices; keep it on your tailnet.", err=True)
-    with ollama_local.session(_load(), say=lambda m: typer.echo(m, err=True), require_chat=False):
-        uvicorn.run("agent.web.app:app", host=host, port=port, log_level="info")
 
 
 @app.command()
@@ -1096,7 +1039,7 @@ def _run_research_body(console: Console, config: dict, question: str, max_subque
 # Commands that talk to a model: before they start, ask once whether to use one GPU or both
 # (and which context size that allows). Everything else - settings, memory, version - never asks.
 # Help texts are plain docstrings; keep the command name in sync with brand.CMD.
-for _fn in (code, web):
+for _fn in (code,):
     _fn.__doc__ = (_fn.__doc__ or "").replace("`nightage ", f"`{brand.CMD} ")
 
 _GPU_PROMPT_COMMANDS = {"chat", "resume", "code", "code-eval", "prompt", "audit", "research"}

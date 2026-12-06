@@ -221,9 +221,9 @@ def register_private(wa_app: typer.Typer) -> None:
         console.print(Panel(V.format_vibe(vibe), title=f"Vibe-Check · {res.name or res.jid}", border_style="magenta"))
         b = vibe.get("_baseline") or {}
         if b.get("n"):
-            console.print(f"[dim]Basis: {b['n']} Nachrichten von {res.name or 'ihnen'} · Ironie-Hinweise in {int(b['irony_cue_share']*100)} % · "
-                          f"Lachen {int(b['laugh_share']*100)} % · Emojis {int(b['emoji_share']*100)} % · "
-                          f"{vibe.get('_similar', 0)} ähnliche frühere Nachrichten gefunden[/dim]")
+            console.print(f"[dim]Baseline: {b['n']} messages from {res.name or 'them'} · irony cues in {int(b['irony_cue_share']*100)} % · "
+                          f"laughing {int(b['laugh_share']*100)} % · emojis {int(b['emoji_share']*100)} % · "
+                          f"{vibe.get('_similar', 0)} similar earlier messages found[/dim]")
 
     @wa_app.command("speech-profile")
     def wa_speech_profile(
@@ -631,7 +631,7 @@ def register_private(wa_app: typer.Typer) -> None:
         console, config, llm, store, res = ctx
         card = PE.load_card(store, res.jid)
         if not card:
-            console.print(f"[yellow]Noch kein Klon - erst `{brand.CMD} wa persona build`.[/yellow]")
+            console.print(f"[yellow]No clone yet - run `{brand.CMD} wa persona build` first.[/yellow]")
             return
         name = card["name"]
         exs = PE.P.exchanges(PE.chat_rows(store, res.jid))
@@ -692,7 +692,7 @@ def register_private(wa_app: typer.Typer) -> None:
         console, config, llm, store, res = ctx
         card = PE.load_card(store, res.jid)
         if not card:
-            console.print("[yellow]Noch kein Klon.[/yellow]")
+            console.print("[yellow]No clone yet.[/yellow]")
             return
         console.print(f"[bold]{card['name']}[/bold] [dim]gebaut {card['built_at'][:16]}, {card['n_messages']} Nachrichten, {len(card['facts'])} belegte Fakten[/dim]\n")
         console.print(card["card"])
@@ -730,7 +730,7 @@ def register_private(wa_app: typer.Typer) -> None:
         t = Table("Name", "Nachrichten", "gebaut", "getestet")
         for r in rows:
             t.add_row(r["name"] or "?", str(r["n_messages"]), (r["built_at"] or "")[:16], "ja" if r["eval"] and r["eval"] != "{}" else "-")
-        console.print(t if rows else "[dim]Noch keine Klone.[/dim]")
+        console.print(t if rows else "[dim]No clones yet.[/dim]")
 
     # ---------------------------------------------------------------------------- persona clone (LoRA fine-tune version)
 

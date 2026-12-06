@@ -10,9 +10,12 @@ from agent import sysinfo
 from agent.doctor import anonymise as an
 from agent.doctor import cli, core, fixes
 from agent.doctor import report as rpt
+from agent.doctor.core import web_installed
 from agent.doctor.probes import OllamaInfo
 from agent.ui import style
 from tests._doctorfake import CFG, GB, UP, FakeProbes, G
+
+_needs_web = pytest.mark.skipif(not web_installed(), reason="the web GUI is not part of this install")
 
 core.discover()  # register every check, whatever ran before this module
 
@@ -30,6 +33,7 @@ def go(tmp_path, width=100, **kw):
     return code, out.getvalue(), err.getvalue()
 
 
+@_needs_web
 def test_default_run_is_grouped_with_a_summary_line(tmp_path):
     code, out, _ = go(tmp_path)
     for header in ("System", "Python", "Ollama", "Models", "GPU", "Memory", "Disk", "Configuration", "Security"):
@@ -133,6 +137,7 @@ def fix_probes(tmp_path):
     return FakeProbes(tmp_path, ollama=UP, gpus=[G()]), tok
 
 
+@_needs_web
 def test_fix_never_runs_without_a_yes(tmp_path):
     probes, tok = fix_probes(tmp_path)
     conf = RecordingConfirm([])                                  # every answer: no
@@ -141,6 +146,7 @@ def test_fix_never_runs_without_a_yes(tmp_path):
     assert stat.S_IMODE(tok.stat().st_mode) == 0o666             # untouched
 
 
+@_needs_web
 def test_fix_runs_exactly_what_was_shown_after_a_yes(tmp_path):
     probes, tok = fix_probes(tmp_path)
     conf = RecordingConfirm([True] * 5)

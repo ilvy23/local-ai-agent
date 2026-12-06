@@ -11,8 +11,12 @@ from agent.chat import turn
 from agent.chat.turn import ApprovalNeeded, run_turn
 from agent.memory.store import Store
 from agent.tools.registry import Tool, ToolRegistry
-from agent.web import agent_runtime as rt
 
+try:
+    from agent.web import agent_runtime as rt
+except ImportError:  # the public edition ships without the web GUI
+    rt = None
+_needs_web = pytest.mark.skipif(rt is None, reason="the web GUI is not part of this install")
 CONFIG = {"models": {"chat": "m", "background": "m"}, "tools": {"max_iterations": 5}, "autonomy": {"web_lookup": False},
           "safety": {}}
 
@@ -160,6 +164,7 @@ def _executor(tmp_path, *tools):
     return rt.make_executor(reg, store, events.append, CONFIG, sid), events, store, reg, sid
 
 
+@_needs_web
 def test_safe_tool_runs_and_reports(tmp_path):
     ex, events, store, _, _ = _executor(tmp_path, _tool())
     assert ex("echo", {"text": "a"}, {}) == "ran {'text': 'a'}"
@@ -167,12 +172,14 @@ def test_safe_tool_runs_and_reports(tmp_path):
     assert store.get_audit_log()[0]["approved"] == 1
 
 
+@_needs_web
 def test_bad_arguments_and_unknown_tools_come_back_as_text(tmp_path):
     ex, events, _, _, _ = _executor(tmp_path, _tool(props={"n": {"type": "integer"}}, required=["n"]))
     assert "n" in ex("echo", {}, {}) and not events
     assert ex("nope", {}, {}).startswith("Error: no such tool")
 
 
+@_needs_web
 def test_caution_tool_is_deferred_then_resolved(tmp_path):
     ran = []
     ex, events, store, reg, sid = _executor(tmp_path, _tool("write_file", risk="caution", handler=lambda **kw: ran.append(kw) or "written",
@@ -185,6 +192,7 @@ def test_caution_tool_is_deferred_then_resolved(tmp_path):
     assert rt.resolve_pending_approval(reg, store, CONFIG, pending.value.approval_id, True) is None        # only once
 
 
+@_needs_web
 def test_denial_reaches_the_model_with_the_honesty_framing(tmp_path):
     ex, _, store, reg, _ = _executor(tmp_path, _tool("write_file", risk="caution"))
     with pytest.raises(ApprovalNeeded) as pending:
@@ -194,6 +202,7 @@ def test_denial_reaches_the_model_with_the_honesty_framing(tmp_path):
     assert "APPROVAL DENIED" in tool_msg["content"]
 
 
+@_needs_web
 def test_whatsapp_send_is_blocked_outright(tmp_path):
     ex, events, _, _, _ = _executor(tmp_path, _tool("wa_send_message", risk="dangerous"))
     out = ex("wa_send_message", {}, {})
@@ -203,6 +212,7 @@ def test_whatsapp_send_is_blocked_outright(tmp_path):
 # ---------------------------------------------------------------------------------------- the async adapter
 
 
+@_needs_web
 def test_web_adapter_streams_events_in_order_and_returns_the_reply(tmp_path):
     store = Store(tmp_path / "w.db")
     sid = store.create_session()
@@ -219,6 +229,7 @@ def test_web_adapter_streams_events_in_order_and_returns_the_reply(tmp_path):
     assert kinds.index("tool_call") < kinds.index("tool_result") < kinds.index("token") < kinds.index("done")
 
 
+@_needs_web
 def test_web_adapter_suspends_on_approval(tmp_path):
     store = Store(tmp_path / "w.db")
     sid = store.create_session()
@@ -266,6 +277,7 @@ def test_the_finalize_hook_runs_before_done(tmp_path):
     assert kinds.index("verdict") < kinds.index("done")
 
 
+@_needs_web
 def test_an_unreachable_model_becomes_an_error_event_not_a_cut_stream(tmp_path):
     import httpx
 

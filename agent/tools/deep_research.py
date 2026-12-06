@@ -1,7 +1,7 @@
 """Chat tool: deep_research.
 
 Starts a `agent.research.deep.DeepResearch` run as a background job, the same pattern
-other long GUI jobs use (`agent.web.routes._jobs`: start a function in a
+other long GUI jobs use (`agent.jobs`: start a function in a
 thread, poll it, ask it to stop) - a multi-step research pass can take minutes and must not block the chat
 turn the way `web_search` does. The job function is also reused directly by the `/api/research/deep` route
 (`agent/web/routes/research_deep.py`), so a run started from either the chat tool or the web GUI shows up in
@@ -15,7 +15,7 @@ from typing import Any, Callable
 from agent.memory.store import Store
 from agent.research import deep
 from agent.tools.registry import Tool
-from agent.web.routes import _jobs
+from agent import jobs as _jobs
 
 JOB_KIND = "deep_research"
 DEST_DIR = "deep_research"

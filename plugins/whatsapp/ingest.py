@@ -261,6 +261,14 @@ def sync(store, vectors, llm: LLM, config: dict, bridge: Bridge, *, embed: bool 
     except Exception:  # noqa: BLE001 - de-duplication must never break a sync
         logger.warning("lid merge skipped", exc_info=True)
 
+    # Images (opt-in, whatsapp.download_images): copied after the messages, best effort like the lid merge.
+    try:
+        from whatsapp import media
+
+        media.pull(store, bridge, config)
+    except Exception:  # noqa: BLE001 - an image that cannot be fetched must never break a sync
+        logger.warning("image pull skipped", exc_info=True)
+
     _set_state(store, "last_sync_at", _utcnow())
 
     return {

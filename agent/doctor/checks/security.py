@@ -5,7 +5,7 @@ from __future__ import annotations
 import ipaddress
 import re
 
-from agent.doctor.core import Context, check, info, ok, skip, warn
+from agent.doctor.core import Context, check, info, ok, skip, warn, web_installed
 
 _SECRET_KEY = re.compile(r"(token|secret|password|passwd|api[_-]?key|apikey|private[_-]?key)", re.IGNORECASE)
 _SECRET_VALUE = re.compile(r"(sk-[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
@@ -24,6 +24,8 @@ def _walk(node, path=""):
 
 @check("security.web_auth", "security", "Web interface authentication")
 def web_auth(ctx: Context):
+    if not web_installed():
+        return None
     v = (ctx.env.get("AGENT_WEB_AUTH") or "on").strip().lower()
     if v in ("off", "0", "false", "no"):
         return warn("AGENT_WEB_AUTH=off: the web API needs no token", "Unset AGENT_WEB_AUTH unless this is a throw-away local test; anyone who can reach the port can use your agent.")
@@ -32,6 +34,8 @@ def web_auth(ctx: Context):
 
 @check("security.web_bind", "security", "Web interface address")
 def web_bind(ctx: Context):
+    if not web_installed():
+        return None
     host = (ctx.env.get("AGENT_WEB_HOST") or "").strip()
     if not host:
         if ctx.p.port_open("0.0.0.0", 8420, 0.2) and not ctx.p.port_open("127.0.0.1", 8420, 0.2):
@@ -46,6 +50,8 @@ def web_bind(ctx: Context):
 
 @check("security.trusted_ips", "security", "Trusted web addresses")
 def trusted_ips(ctx: Context):
+    if not web_installed():
+        return None
     from agent.doctor.checks.filesystem import config_dir
 
     p = config_dir(ctx) / "web-trusted-ips"

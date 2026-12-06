@@ -15,6 +15,7 @@ Big-model commands ask before they start and stop when a game runs / Befehle mit
 | `nightage wa analyze Anna` | 27B | Themes, what matters, expression, arcs, shifts, open threads, epochs and the interactive explorer file. |
 | `nightage wa explore Anna` | none | Interactive explorer of the whole chat from measured signals. |
 | `nightage wa report Anna` | none | Re-render the explorer from the cached `analyze`. |
+| `nightage wa see Anna [--model qwen3.5:9b]` | vision | Let a model that can see images (Ollama reports `vision`) describe the saved photos of the chat. Needs `whatsapp.download_images: true`. Only described images are used anywhere. |
 | `nightage wa find "Konzert" [--contact Anna]` | none | Every mention with context and state-at-time. |
 | `nightage wa open Anna` | none | Unanswered questions and unfollowed promises (both directions). Candidates only. |
 | `nightage wa topics Anna` / `callbacks Anna` | none | Topic timelines (start, peak, returns after silence) / typed links between messages and inside jokes. |
@@ -45,4 +46,9 @@ Removed: `speech-profile`. Deprecated (still work, notice on stderr): `profile(s
 - `[exact]`, `[fuzzy]`, `[anchor]`... = how the quote was matched; the printed text is always the database text.
 - Confidence + "other reading": an interpretation, not a fact. Dashed cards in the explorer = interpretations.
 - Mood is a measured proxy (word lists, optional local classifier, metrics), relative to this chat.
+- Explorer: Ctrl+K (or `/`) opens a command palette over views, actions, topics, findings, images and messages. The search
+  box and the colour groups share one query language: `thema:musik`, `bild:pizza` (what a model saw in the image),
+  `befund:…`, `sender:ich`, `stimmung:neg`, `tag:…`. Images show as thumbnails in the graph, in the message view (with
+  the model and time it looked at them) and in the Bilder tab. The page is self-contained: it never loads anything from
+  the network, and the images inside it are as private as the chat text.
 - Explorer: wheel = zoom, drag = pan, click = message with context, edits (notes, tags, topic names, hide/merge, pins) are saved in the browser and via the export/import buttons or "Save as HTML".

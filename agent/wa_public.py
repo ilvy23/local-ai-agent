@@ -68,7 +68,9 @@ def wa_bridge() -> None:
     typer.echo("If it shows a QR, scan it: WhatsApp > Settings > Linked Devices > Link a Device.")
     typer.echo("Keep this running for live sync. Ctrl+C to stop.\n")
     try:
-        subprocess.run(["node", "index.js"], cwd=bridge_dir, check=True)
+        from agent.wa_bridge_runtime import bridge_env
+
+        subprocess.run(["node", "index.js"], cwd=bridge_dir, check=True, env=bridge_env(load_config()))
     except KeyboardInterrupt:
         typer.echo("\nstopped.")
     except subprocess.CalledProcessError as exc:
@@ -374,6 +376,38 @@ _BRIEF_QUESTIONS = [
 ]
 
 
+@wa_app.command("see")
+def wa_see(
+    contact: str = typer.Argument(..., help="Whose chat images to look at (e.g. alice)."),
+    limit: int = typer.Option(50, "--limit", help="At most this many images in one run."),
+    model: str = typer.Option(None, "--model", help="A model Ollama reports as able to see images (default: whatsapp.vision_model)."),
+) -> None:
+    """Let a vision model look at the saved images of one chat. The analysis and the explorer use what it saw.
+
+    Needs `whatsapp.download_images: true` (the bridge then saves photos of 1:1 chats; never view-once images)."""
+    from whatsapp import media
+
+    console = Console()
+    config = load_config()
+    if not media.enabled(config):
+        console.print("Images are off. Turn them on with `whatsapp.download_images: true` in the config, restart the bridge, "
+                      "then sync: only images that arrive after that (and recent ones from the history sync) are saved.")
+        raise typer.Exit(1)
+    with open_store(config) as store:
+        res = resolve_or_exit(store, contact, console)
+        if not res:
+            return
+        saved = store.conn.execute("SELECT COUNT(*) FROM wa_media WHERE chat_jid = ?", (res.jid,)).fetchone()[0]
+        console.print(f"[dim]{saved} saved image(s) in the chat with {res.name or res.jid}; looking at the ones no model has seen yet …[/dim]")
+        r = media.describe(store, open_llm(), config, chat_jid=res.jid, limit=limit, model=model,
+                           log=lambda m: console.print(f"[dim]{m}[/dim]", markup=False))
+    if r.get("error"):
+        console.print(r["error"])
+        raise typer.Exit(1)
+    console.print(f"{r['described']} described by {r['model']}, {r['failed']} failed, {r['remaining']} left for the next run. "
+                  f"`nightage wa report {contact}` shows them in the explorer.")
+
+
 @wa_app.command("brief")
 def wa_brief() -> None:
     """Answer a few questions so the auto-reply AI knows your day (used to reply
@@ -654,12 +688,12 @@ def wa_auto_shadow() -> None:
 
 
 _JUDGE = (
-    "Du bewertest eine automatisch entworfene WhatsApp-Antwort, die im Namen des Nutzers ('Ich') hätte gesendet werden "
-    "sollen. Du siehst den Chatverlauf, die letzte Nachricht der Person, den KI-Entwurf und - falls vorhanden - was der "
-    "Nutzer wirklich geantwortet hat. Antworte NUR mit JSON: {\"stil\": 1-5 (klingt wie der Nutzer: Länge, "
-    "Schreibweise, Slang, Emojis), \"inhalt\": 1-5 (passt inhaltlich, beantwortet die Frage, nichts erfunden, keine "
-    "falschen Zusagen), \"senden\": true/false (hätte der Nutzer das bedenkenlos so geschickt?), \"problem\": "
-    "\"kurz, was nicht passt, oder leer\", \"besser\": \"wie die Antwort besser gewesen wäre, kurz\"}"
+    "You judge an automatically drafted WhatsApp reply that would have been sent in the user's name ('Me'). You see the "
+    "chat history, the other person's last message, the AI draft and - if there is one - what the user really replied. "
+    "Answer ONLY with JSON: {\"style\": 1-5 (sounds like the user: length, spelling, slang, emojis), \"content\": 1-5 "
+    "(fits, answers the question, nothing invented, no false promises), \"would_send\": true/false (would the user have "
+    "sent this as it is?), \"problem\": \"short: what does not fit, or empty\", \"better\": \"how the reply would "
+    "have been better, short\"}"
 )
 
 
@@ -669,15 +703,15 @@ def _judge_shadow(llm, config: dict, chat: str, row: dict) -> dict:
 
     from whatsapp import llm_util as U
 
-    real = (row.get("user_reply") or {}).get("text") or "(hat noch nicht geantwortet)"
-    user = f"Verlauf:\n{chat}\n\nLetzte Nachricht der Person: {row['incoming_text']}\n\nKI-Entwurf: {row['draft']}\n\n" \
-           f"Echte Antwort des Nutzers: {real}"
+    real = (row.get("user_reply") or {}).get("text") or "(has not replied yet)"
+    user = f"History:\n{chat}\n\nThe person's last message: {row['incoming_text']}\n\nAI draft: {row['draft']}\n\n" \
+           f"The user's real reply: {real}"
     try:
         raw = U.ask(llm, config, _JUDGE, user, model=config["models"].get("responder"), max_tokens=3000,
                     temperature=0.2, think=True)
         return json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
     except Exception as exc:  # noqa: BLE001 - one unparseable verdict must not kill the whole report
-        return {"problem": f"Bewertung fehlgeschlagen: {exc}"}
+        return {"problem": f"judging failed: {exc}"}
 
 
 @auto_app.command("report")
@@ -694,7 +728,7 @@ def wa_auto_report(days: int = typer.Option(0, "--days", help="How many days bac
     config = load_config()
     start = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days)
     llm = OllamaClient()
-    out = [f"# Schatten-Test {start:%Y-%m-%d}" + (f" (+{days} Tage)" if days else ""), ""]
+    out = [f"# Shadow test {start:%Y-%m-%d}" + (f" (+{days} days)" if days else ""), ""]
     verdicts = []
     with open_store(config) as store:
         rows = shadow_rows(store, int(start.timestamp()))
@@ -704,39 +738,38 @@ def wa_auto_report(days: int = typer.Option(0, "--days", help="How many days bac
             hist = store.conn.execute(
                 "SELECT from_me, text FROM wa_messages WHERE chat_jid=? AND timestamp<=? AND type='text' "
                 "ORDER BY timestamp DESC LIMIT 12", (row["contact_jid"], row["incoming_ts"])).fetchall()
-            chat = "\n".join(f"{'Ich' if h['from_me'] else name}: {h['text']}" for h in reversed(hist))
-            console.print(f"[dim]bewerte {i}/{len(rows)} ...[/dim]")
+            chat = "\n".join(f"{'Me' if h['from_me'] else name}: {h['text']}" for h in reversed(hist))
+            console.print(f"[dim]judging {i}/{len(rows)} ...[/dim]")
             v = _judge_shadow(llm, config, chat, row)
             verdicts.append(v)
             real = row.get("user_reply") or {}
             when = datetime.fromtimestamp(row["send_at"]).strftime("%H:%M") if row.get("send_at") else "-"
-            out += [f"## {i}. {name} ({row['status']}{', ' + row['reason'] if row.get('reason') else ''}, hätte gesendet {when})",
-                    f"- **Sie:** {row['incoming_text']}", f"- **KI:** {row['draft']}",
-                    f"- **Du wirklich:** {real.get('text') or '(keine Antwort)'}",
-                    f"- Stil {v.get('stil', '?')}/5 · Inhalt {v.get('inhalt', '?')}/5 · "
-                    f"{'hätte ich geschickt' if v.get('senden') else 'hätte ich NICHT geschickt'}",
+            out += [f"## {i}. {name} ({row['status']}{', ' + row['reason'] if row.get('reason') else ''}, would have sent at {when})",
+                    f"- **They:** {row['incoming_text']}", f"- **AI:** {row['draft']}",
+                    f"- **You really:** {real.get('text') or '(no reply)'}",
+                    f"- Style {v.get('style', '?')}/5 · content {v.get('content', '?')}/5 · "
+                    f"{'I would have sent it' if v.get('would_send') else 'I would NOT have sent it'}",
                     *( [f"- Problem: {v['problem']}"] if v.get("problem") else [] ),
-                    *( [f"- Besser: {v['besser']}"] if v.get("besser") else [] ), ""]
+                    *( [f"- Better: {v['better']}"] if v.get("better") else [] ), ""]
     if not rows:
-        console.print("[dim]Keine Schatten-Antworten in diesem Zeitraum.[/dim]")
+        console.print("[dim]No shadow replies in this period.[/dim]")
         return
-    scored = [v for v in verdicts if isinstance(v.get("stil"), int)]
+    scored = [v for v in verdicts if isinstance(v.get("style"), int)]
     avg = lambda k: sum(v[k] for v in scored) / len(scored) if scored else 0  # noqa: E731
-    ok = sum(1 for v in verdicts if v.get("senden"))
+    ok = sum(1 for v in verdicts if v.get("would_send"))
     problems = "\n".join(f"- {v['problem']}" for v in verdicts if v.get("problem"))
-    summary = U.ask(llm, config, "Fasse auf Deutsch in 5-8 Stichpunkten zusammen, was an diesen automatischen "
-                    "WhatsApp-Antworten systematisch verbessert werden muss (Muster, nicht Einzelfälle), sortiert nach "
-                    "Wichtigkeit.", problems or "keine Probleme gemeldet", model=config["models"].get("responder"),
-                    max_tokens=3000, think=True) if problems else "Keine Probleme gemeldet."
-    head = [f"**{len(rows)} Antworten** · Stil Ø {avg('stil'):.1f}/5 · Inhalt Ø {avg('inhalt'):.1f}/5 · "
-            f"**{ok}/{len(rows)} hätte ich so geschickt**", "", "## Was verbessert werden muss", summary, ""]
+    summary = U.ask(llm, config, "Summarise in 5-8 bullet points what has to improve systematically in these automatic "
+                    "WhatsApp replies (patterns, not single cases), most important first.", problems or "no problems reported",
+                    model=config["models"].get("responder"), max_tokens=3000, think=True) if problems else "No problems reported."
+    head = [f"**{len(rows)} replies** · style avg {avg('style'):.1f}/5 · content avg {avg('content'):.1f}/5 · "
+            f"**{ok}/{len(rows)} I would have sent as they are**", "", "## What has to improve", summary, ""]
     out[2:2] = head
     path = (osport.config_home() if osport.is_windows() else Path.home() / ".config") / "agent" / "reports" / f"shadow-{start:%Y-%m-%d}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(out))
     os.chmod(path, 0o600)
-    console.print(f"{len(rows)} Antworten · Stil Ø {avg('stil'):.1f} · Inhalt Ø {avg('inhalt'):.1f} · "
-                  f"{ok}/{len(rows)} sendbar\nBericht: [bold]{path}[/bold]")
+    console.print(f"{len(rows)} replies · style avg {avg('style'):.1f} · content avg {avg('content'):.1f} · "
+                  f"{ok}/{len(rows)} sendable\nReport: [bold]{path}[/bold]")
 
 
 @auto_app.command("draft")
@@ -757,7 +790,7 @@ def wa_auto_flush() -> None:
     config = load_config()
     shadow = config["whatsapp"].get("auto_reply", {}).get("mode") == "shadow"
     if not shadow and not _send_allowed():
-        Console().print(SEND_OFF + " Kein Auto-Antwort-Zyklus.")
+        Console().print(SEND_OFF + " No auto-reply cycle.")
         return
     from agent.memory.vectors import VectorIndex
     from whatsapp.watch import _pick_ollama_host

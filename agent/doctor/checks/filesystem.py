@@ -5,7 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent.doctor import fixes
-from agent.doctor.core import Context, Result, check, fail, info, ok, warn
+from agent.doctor.core import (
+    Context,
+    Result,
+    check,
+    fail,
+    info,
+    ok,
+    warn,
+    web_installed,
+)
 
 
 def config_dir(ctx: Context) -> Path:
@@ -61,6 +70,8 @@ def dirs(ctx: Context):
 
 @check("filesystem.webtoken", "filesystem", "Web access token file")
 def webtoken(ctx: Context):
+    if not web_installed():
+        return None
     p = config_dir(ctx) / "web-token"
     mode = ctx.p.file_mode(p)
     if mode is None:

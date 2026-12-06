@@ -570,3 +570,11 @@ class TestStripThinkingArtifacts:
     def test_clean_content_with_no_think_tags_passes_through_unchanged(self):
         clean = "Just a normal reply with no think tags."
         assert _strip_thinking_artifacts(clean) == clean
+
+
+def test_run_repl_exit_leaves_like_quit_and_never_reaches_the_model(tmp_path):
+    store = Store(tmp_path / "agent.db")
+    client = FakeClient(["Hello"])
+    run_repl(client, CONFIG, console=_ScriptedConsole(["/exit"]), store=store)
+    assert store.get_last_session_id() is None or store.get_messages(store.get_last_session_id()) == []
+    store.close()

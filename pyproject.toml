@@ -32,7 +32,7 @@ agent = "agent.main:app"   # alias, for anyone used to the old name
 games = ["pygame-ce>=2.5.7"]
 
 [build-system]
-requires = ["uv_build>=0.11.26,<0.12.0"]
+requires = ["uv_build>=0.11.26,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]

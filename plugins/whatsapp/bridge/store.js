@@ -48,6 +48,18 @@ function initSchema(db) {
       key   TEXT PRIMARY KEY,
       value TEXT
     );
+
+    -- saved images (media.js); the files live next to the bridge, this only indexes them
+    CREATE TABLE IF NOT EXISTS media (
+      rowid     INTEGER PRIMARY KEY AUTOINCREMENT,
+      msg_id    TEXT UNIQUE NOT NULL,
+      chat_jid  TEXT NOT NULL,
+      file      TEXT NOT NULL,
+      thumb     TEXT NOT NULL,
+      mime      TEXT,
+      bytes     INTEGER,
+      saved_at  INTEGER
+    );
   `);
 
   // Migration: add push_name to pre-existing message tables (the live DB was
@@ -177,6 +189,20 @@ class Store {
     return { messages: rows, next_cursor: nextCursor };
   }
 
+  insertMedia(row) {
+    this.db.prepare(`INSERT OR IGNORE INTO media (msg_id, chat_jid, file, thumb, mime, bytes, saved_at)
+      VALUES (@msg_id, @chat_jid, @file, @thumb, @mime, @bytes, @saved_at)`).run(row);
+  }
+  mediaSince(cursor = 0, limit = 200) {
+    const rows = this.db.prepare(`SELECT rowid, msg_id, chat_jid, mime, bytes, saved_at FROM media WHERE rowid > ? ORDER BY rowid LIMIT ?`)
+      .all(cursor | 0, limit | 0);
+    return { media: rows, next_cursor: rows.length ? rows[rows.length - 1].rowid : cursor | 0 };
+  }
+  mediaFile(msgId, kind) {
+    const r = this.db.prepare(`SELECT file, thumb, mime FROM media WHERE msg_id = ?`).get(String(msgId));
+    return r ? { path: kind === "thumb" ? r.thumb : r.file, mime: kind === "thumb" ? "image/jpeg" : r.mime || "image/jpeg" } : null;
+  }
+
   contacts() { return this._selContacts.all(); }
   chats() { return this._selChats.all(); }
   lidMap() { return this._selLidMap.all(); }
@@ -238,6 +264,7 @@ class Store {
       messages: this.db.prepare(`SELECT COUNT(*) c FROM messages`).get().c,
       chats: this.db.prepare(`SELECT COUNT(*) c FROM chats`).get().c,
       contacts: this.db.prepare(`SELECT COUNT(*) c FROM contacts`).get().c,
+      images: this.db.prepare(`SELECT COUNT(*) c FROM media`).get().c,
       last_sync_at: this.getMeta("last_sync_at"),
     };
   }

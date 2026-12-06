@@ -15,7 +15,8 @@ def distro(ctx: Context):
 def units(ctx: Context):
     if not ctx.p.which("systemctl"):
         return skip("systemctl is not available")
-    names = ("ollama-vk", "ollama", "nightage-worker")
+    # ollama-vk is an optional second (Vulkan) server; only list it where it is installed.
+    names = (("ollama-vk",) if ctx.p.which("ollama-vk") else ()) + ("ollama", "nightage-worker")
     rows, active = [], []
     for n in names:
         rc, out = ctx.p.run(["systemctl", "--user", "is-active", f"{n}.service"], timeout=4)

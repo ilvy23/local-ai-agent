@@ -131,7 +131,7 @@ def test_deep_research_tool_is_registered_for_the_terminal_chat():
 
 def test_deep_research_tool_handler_starts_a_job_and_reports_its_id(monkeypatch, tmp_path):
     from agent.tools.deep_research import make_deep_research_tool
-    from agent.web.routes import _jobs
+    from agent import jobs as _jobs
 
     pages = {"a broad question?": []}
     monkeypatch.setattr("agent.tools.web.make_web_tools", _fake_make_web_tools(pages))
@@ -158,7 +158,7 @@ def test_research_deep_route_starts_polls_and_stops(_tools_env, monkeypatch, tmp
     """`agent/web/routes/research_deep.py`: start -> poll -> (idempotent re-start) -> stop, on fakes only."""
     import time
 
-    from agent.web.routes import _jobs
+    from agent import jobs as _jobs
 
     tc = _tools_env
     pages = {"route question?": []}

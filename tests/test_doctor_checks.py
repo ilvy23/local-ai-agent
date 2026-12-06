@@ -8,8 +8,10 @@ import pytest
 
 from agent import sysinfo
 from agent.doctor import core
-from agent.doctor.core import Context
+from agent.doctor.core import Context, web_installed
 from tests._doctorfake import CFG, GB, UP, FakeProbes, G, ctx_for
+
+_needs_web = pytest.mark.skipif(not web_installed(), reason="the web GUI is not part of this install")
 
 
 def one(cid, tmp, cfg=None, **kw):
@@ -154,6 +156,7 @@ def test_proxy_credentials_never_printed(tmp_path):
     assert r.status == "warn" and "NO_PROXY" in r.hint
 
 
+@_needs_web
 def test_ports(tmp_path):
     assert one("ports.ollama", tmp_path, ollama=UP, ports=(11434,)).status == "ok"
     assert one("ports.ollama", tmp_path, ports=(11434,)).status == "warn"          # busy, but not answering as Ollama
@@ -174,6 +177,7 @@ def test_terminal_env_and_clipboard(tmp_path):
     assert one("terminal.clipboard", tmp_path).status == "info"
 
 
+@_needs_web
 def test_webtoken_mode_and_fix_is_chmod_600(tmp_path):
     cfgdir = tmp_path / "home" / ".config" / "agent"
     cfgdir.mkdir(parents=True)
@@ -238,6 +242,7 @@ def test_config_safety_flags_broad_safe_commands(tmp_path):
     assert ok_.status == "ok"
 
 
+@_needs_web
 def test_security_web_auth_and_bind(tmp_path):
     assert one("security.web_auth", tmp_path, env={"AGENT_WEB_AUTH": "off"}).status == "warn"
     assert one("security.web_auth", tmp_path).status == "ok"
@@ -245,6 +250,7 @@ def test_security_web_auth_and_bind(tmp_path):
     assert one("security.web_bind", tmp_path, env={"AGENT_WEB_HOST": "127.0.0.1"}).status == "ok"
 
 
+@_needs_web
 def test_security_trusted_ips_counts_and_flags_wide_ranges(tmp_path):
     p = tmp_path / "home" / ".config" / "agent" / "web-trusted-ips"
     p.parent.mkdir(parents=True)
@@ -287,8 +293,15 @@ def test_linux_units_failed_service_is_reported(tmp_path):
     runs = {("systemctl", "--user", "is-active", "ollama-vk.service"): (3, "failed\n"),
             ("systemctl", "--user", "is-active", "ollama.service"): (3, "inactive\n"),
             ("systemctl", "--user", "is-active", "nightage-worker.service"): (3, "inactive\n")}
-    r = one("linux.units", tmp_path, bins=("systemctl",), runs=runs)
+    r = one("linux.units", tmp_path, bins=("systemctl", "ollama-vk"), runs=runs)
     assert r.status == "warn" and "journalctl --user -u ollama-vk" in r.hint
+
+
+def test_linux_units_leave_out_ollama_vk_where_it_is_not_installed(tmp_path):
+    runs = {("systemctl", "--user", "is-active", "ollama.service"): (0, "active\n"),
+            ("systemctl", "--user", "is-active", "nightage-worker.service"): (3, "inactive\n")}
+    r = one("linux.units", tmp_path, bins=("systemctl",), runs=runs)
+    assert r.status == "ok" and "ollama-vk" not in r.detail
 
 
 def test_linux_cgroup_limit(tmp_path):

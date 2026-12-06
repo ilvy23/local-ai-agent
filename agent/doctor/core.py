@@ -68,6 +68,13 @@ class Result:
         return d
 
 
+def web_installed() -> bool:
+    """The web GUI is an optional part (the public edition ships without it); its checks hide when it is missing."""
+    import importlib.util
+
+    return importlib.util.find_spec("agent.web") is not None
+
+
 def ok(detail: str = "", hint: str = "", **kw: Any) -> Result:
     return Result(OK, detail, hint, **kw)
 

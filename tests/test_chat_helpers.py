@@ -4,6 +4,10 @@ import os
 import subprocess
 import sys
 
+import pytest
+
+from agent.doctor.core import web_installed
+
 
 def _fresh(code: str) -> str:
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
@@ -14,6 +18,7 @@ def test_turn_engine_does_not_import_tui():
     assert _fresh("import sys, agent.chat.turn; print('agent.tui' in sys.modules)") == "False"
 
 
+@pytest.mark.skipif(not web_installed(), reason="the web GUI is not part of this install")
 def test_web_runtime_and_deps_do_not_import_tui():
     assert _fresh("import sys, agent.web.agent_runtime, agent.web.deps; print('agent.tui' in sys.modules)") == "False"
 

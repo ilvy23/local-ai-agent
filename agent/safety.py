@@ -57,6 +57,12 @@ _DANGEROUS_EXECUTABLES = frozenset(
         "kill", "pkill", "killall",
         # run a command as another user / in another root or namespace, or later (at/batch) / under a lock
         "su", "runuser", "chroot", "nsenter", "unshare", "setpriv", "at", "batch", "flock",
+        # partition / wipe / format / check block devices, and change runlevel
+        "wipefs", "sgdisk", "sfdisk", "fdisk", "gdisk", "parted", "partprobe", "blkdiscard", "badblocks", "hdparm",
+        "mkswap", "fsck", "e2fsck", "resize2fs", "cryptsetup", "init", "telinit",
+        # user accounts and passwords
+        "useradd", "userdel", "usermod", "groupadd", "groupdel", "passwd", "chpasswd", "chage", "visudo",
+        "shred",
     }
 )
 
@@ -76,7 +82,8 @@ _PRIV_VALUE_OPTIONS = frozenset(
 
 # Package managers whose install/remove verbs are dangerous (already covered by
 # the executable set above, but kept explicit for readability of intent).
-_PIPE_TO_SHELL = frozenset({"sh", "bash", "zsh", "dash", "tee"})
+_SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh", "mksh", "ash", "csh", "tcsh", "fish", "yash", "posh"})
+_PIPE_TO_SHELL = _SHELLS | {"tee"}
 
 # Command-runner / wrapper prefixes. `wrapper rm -rf /` must be classified as
 # though `rm -rf /` were the command: the wrapper cannot let the wrapped exe
@@ -129,7 +136,7 @@ _EXPANDING_WORD = re.compile(r"[$`*?\[]|\{[^}]*(?:,|\.\.)[^}]*\}")
 # Command words that, appearing as an argument of an UNKNOWN command (`busybox rm -rf ~`, `taskset 1 reboot`), are very likely its
 # payload: the rest of the line from that word on is classified as a command too (it can only make the result stricter).
 _PAYLOAD_VERBS = frozenset({"rm", "dd", "shutdown", "reboot", "poweroff", "halt", "chmod", "chown", "mv", "cp", "kill", "pkill",
-                            "killall", "systemctl", "service", "sudo", "doas", "pkexec", "sh", "bash", "zsh", "dash", "eval"})
+                            "killall", "systemctl", "service", "sudo", "doas", "pkexec", "eval"}) | _SHELLS
 
 # Output-redirect targets that are not files: discarding output or writing it to the terminal never changes anything.
 _HARMLESS_TARGETS = frozenset({"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty", "/dev/fd/1", "/dev/fd/2"})
@@ -305,6 +312,11 @@ def _blocked_reason(command: str, blocked_patterns: list[str]) -> str | None:
     # System power state changes.
     if exe in {"shutdown", "reboot", "poweroff", "halt"}:
         return f"{exe} (power state change)"
+    if exe in {"init", "telinit"} and any(a in {"0", "1", "6", "s", "S", "single"} for a in args):
+        return f"{exe} (power state change)"
+
+    if exe == "tee" and any(_is_block_device(a) for a in args):
+        return "tee to block device"
 
     return None
 
@@ -333,7 +345,7 @@ _BLOCKED_SYSTEM_DIRS = frozenset(
 
 
 def _is_root_or_home_target(arg: str) -> bool:
-    arg = arg.strip().strip("'\"")
+    arg = re.sub(r"/{2,}", "/", arg.strip().strip("'\""))  # `//home` is `/home`
     if arg in {"/", "/*", "~", "~/", "$HOME", "$HOME/", "${HOME}"}:
         return True
     # System directories and their globs: `/etc`, `/etc/`, `/etc/*`.
@@ -453,7 +465,12 @@ def _dangerous_reason(command: str) -> bool:
         return True
 
     # git push --force / --force-with-lease.
-    if exe == "git" and "push" in args and any(a.startswith("--force") for a in args):
+    if exe == "git" and "push" in args and any(
+            a.startswith(("--force", "+")) or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", a) for a in args):
+        return True
+
+    # git clean -f deletes untracked (with -x also ignored) files for good.
+    if exe == "git" and "clean" in args and any(a == "--force" or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", a) for a in args):
         return True
 
     # Recursive chmod/chown.
@@ -461,7 +478,7 @@ def _dangerous_reason(command: str) -> bool:
         return True
 
     # mv/cp/rm touching a path outside the project directory.
-    if exe in {"mv", "cp", "rm"}:
+    if exe in {"mv", "cp", "rm", "chmod", "chown", "chgrp", "truncate"}:
         for arg in args:
             if _is_path_outside_cwd(arg):
                 return True
@@ -870,11 +887,12 @@ def _classify_segment(
         return risk
 
     # `su -c STRING`, `runuser -c STRING`, `script -c STRING`: STRING runs through a shell (su/runuser also switch user).
-    if exe in _DASH_C_RUNNERS:
-        risk = max(worst, RiskLevel.DANGEROUS if exe in ("su", "runuser") else RiskLevel.CAUTION)
+    # A shell (`bash -c`, `ksh -lc`) is DANGEROUS on its own and its -c string keeps a BLOCKED verdict.
+    if exe in _DASH_C_RUNNERS or exe in _SHELLS:
+        risk = max(worst, RiskLevel.CAUTION if exe == "script" else RiskLevel.DANGEROUS)
         for n, t in enumerate(tokens[1:], 1):
             payload = None
-            if t in ("-c", "--command") and n + 1 < len(tokens):
+            if (t in ("-c", "--command") or re.fullmatch(r"-[a-zA-Z]+c", t)) and n + 1 < len(tokens):
                 payload = tokens[n + 1]
             elif t.startswith("--command="):
                 payload = t.split("=", 1)[1]
@@ -974,7 +992,9 @@ def classify_command(command: str, config: dict[str, Any]) -> RiskLevel:
     never let a blocked exe escape). A line the shell parser rejects is DANGEROUS. Config extends the built-in safe/blocked
     lists.
     """
-    safety = config.get("safety", {}) if config else {}
+    safety = (config or {}).get("safety")
+    if not isinstance(safety, dict):
+        safety = {}  # a malformed section falls back to the built-in rules, it must not crash the check
     blocked_patterns = list(safety.get("blocked_patterns") or [])
     safe_commands = _BUILTIN_SAFE_COMMANDS | frozenset(safety.get("safe_commands") or [])
 

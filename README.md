@@ -129,6 +129,11 @@ What it does:
 - **Auto-reply with guard rails**: modes `off`, `draft` (only drafts), `shadow` (a test day: drafts exactly like the
   real thing and compares them with what you really answered in the evening, nothing is ever sent) and `auto`
   (allow-listed contacts only, rate limits, quiet hours, a sensitive-topic gate that holds drafts for you, never groups).
+- **Chat analysis and explorer**: `nightage wa analyze Anna` finds themes, open threads and shifts with verified
+  quotes, and writes a single-file interactive explorer (graph, timeline, findings with their evidence; Ctrl+K
+  searches everything). Optional: with `whatsapp.download_images: true` the bridge also saves the photos of 1:1 chats
+  (never view-once images), `nightage wa see Anna` lets a model that can see images describe them, and only images a
+  model has actually looked at appear in the analysis and the explorer. See [docs/WA_DEEP.md](docs/WA_DEEP.md).
 - **Persona simulation**: chat with a simulation of how a contact writes, built from their messages, clearly labelled
   SIMULATION. Optionally fine-tune a small model on one contact with [Unsloth](https://github.com/unslothai/unsloth)
   (needs a GPU that PyTorch can use; the trained clone also runs on the CPU). Only clone people who agreed.

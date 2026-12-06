@@ -6,11 +6,16 @@ from agent.wa_deep import cache, enrich, mapreduce, prompts, verify
 from agent.wa_deep.findings import chat_json, parse_findings
 from agent.wa_deep.signals import aggregate
 
-SECTIONS = ("themes", "what_matters", "expression", "arcs", "shifts", "open_threads", "entities")
+SECTIONS = ("themes", "what_matters", "expression", "dynamics", "arcs", "shifts", "open_threads", "entities")
 TASK = ("Understand this chat deeply. Findings per section: themes (recurring themes), what_matters (what each person returns to unprompted), "
         "expression (how each person expresses things: directness, humour, hedging, affection, annoyance), arcs (emotional turning points), "
         "shifts (concrete before/after contrasts), open_threads (unfinished topics, unanswered questions, open promises), entities "
-        "(songs, people, places, events mentioned). Give 3+ evidence items spread over time for each themes/expression finding. "
+        "(songs, people, places, events mentioned), dynamics (what happens BETWEEN the two people as observable sequences, named with "
+        "established communication-research concepts only where the messages show them: bids for attention or connection and whether the "
+        "other turns toward, away or against them; repair attempts after tension and whether they land; pursue-withdraw (one presses, the "
+        "other answers less or later); reciprocity of disclosure and effort; how disagreements escalate or settle; who carries the "
+        "conversation and when that changes. Always both directions, always over time: say in which period a pattern holds and when "
+        "it changes, never a verdict on the relationship). Give 3+ evidence items spread over time for each themes/expression/dynamics finding. "
         "Separate 'stated' from 'interpretation'; every interpretation needs an alternative reading.")
 EPOCH_TASK = ("TASK: label the epochs of this chat. For each epoch (metrics given) return JSON {\"epochs\": [{\"epoch\": \"E1\", \"tone\": \"..\", "
               "\"closeness\": \"distant|neutral|warm|very close|unclear\", \"what_changed\": \"..\", \"alternative\": \"..\", "

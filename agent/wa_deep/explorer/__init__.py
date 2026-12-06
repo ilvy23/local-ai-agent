@@ -124,15 +124,17 @@ def to_data(c: dict) -> dict:
         findings.append({"id": f["id"], "title": f["title"], "claim": f.get("claim", ""), "cls": f.get("cls", "interpretation"), "confidence": f.get("confidence"),
                          "alternative": f.get("alternative", ""), "cards": _ev(f.get("evidence"), n_of), "counter_evidence": _ev(f.get("counter_evidence"), n_of)})
     return {
-        "meta": {"id": f"{meta['contact_label']}:{meta['generated_at']}", "title": f"Chat mit {meta['contact_label']}", "me": "Ich", "other": meta["contact_label"],
+        "meta": {"id": f"{meta['contact_label']}:{meta['generated_at']}", "title": f"Chat with {meta['contact_label']}", "me": "Me", "other": meta["contact_label"],
                  "generated": str(meta["generated_at"]), "version": _r.EXPLORER_VERSION, "n": len(msgs), "first": fmt(msgs[0]["ts"]) if msgs else "",
-                 "last": fmt(msgs[-1]["ts"]) if msgs else "", "warning": "Enthält private Chat-Texte. Nicht weitergeben.", "notes": meta.get("notes", []), "stats": meta.get("stats", {})},
+                 "last": fmt(msgs[-1]["ts"]) if msgs else "", "warning": "Contains private chat text. Do not share.", "notes": meta.get("notes", []), "stats": meta.get("stats", {})},
         "msgs": cols,
         "topics": [{"id": k, "label": t["label"], "size": size[k], "color": t.get("color", "")} for k, t in enumerate(topics)],
         "edges": [[idx[str(e["from"])], idx[str(e["to"])], e["kind"], e.get("gap_days", abs(round((msgs[idx[str(e["to"])]]["ts"] - msgs[idx[str(e["from"])]]["ts"]) / 86400))), e.get("why", ""), e.get("confidence", "")]
                   for e in c.get("edges") or []],
         "findings": findings, "epochs": c.get("epochs") or [], "series": [],
         **{key: [{"label": x["label"], "msgs": [n_of[str(i)] for i in x.get("msg_ids", []) if str(i) in n_of]} for x in c.get(key) or []] for key in ("taste",)},
+        "images": _r.image_rows({str(im["msg_id"]): {"description": im.get("description", ""), "kind": im.get("kind"), "text": im.get("text"), "model": im.get("model"),
+                                                    "viewed_at": im.get("viewed_at"), "thumb": im.get("thumb")} for im in c.get("images") or []}, idx),
     }
 
 

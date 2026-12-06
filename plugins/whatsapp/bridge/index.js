@@ -7,7 +7,10 @@ import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  downloadMediaMessage,
 } from "@whiskeysockets/baileys";
+import { dirname, join } from "node:path";
+import { saveImage, mediaQueue } from "./media.js";
 import qrcode from "qrcode-terminal";
 import pino from "pino";
 
@@ -21,6 +24,9 @@ const PORT = parseInt(process.env.WA_BRIDGE_PORT || "8765", 10);
 const AUTH_DIR = process.env.WA_BRIDGE_AUTH || "./auth";
 const DB_PATH = process.env.WA_BRIDGE_DB || "./wa-bridge.db";
 const TOKEN_PATH = process.env.WA_BRIDGE_TOKEN_FILE || "./bridge-token.txt";
+// Images of 1:1 chats for the vision step of the analysis. Opt-in: whatsapp.download_images in the agent config.
+const IMAGES = process.env.WA_DOWNLOAD_IMAGES === "1";
+const MEDIA_DIR = process.env.WA_BRIDGE_MEDIA || join(dirname(DB_PATH), "media");
 
 const logger = pino({ level: "silent" });
 
@@ -158,6 +164,12 @@ async function startSocket(store) {
     getMessage: async (key) => sentCache.get(key?.id),
   });
   conn.sock = sock;
+  const images = IMAGES ? mediaQueue(
+    async (raw) => saveImage(raw, MEDIA_DIR, {
+      download: (m) => downloadMediaMessage(m, "buffer", {}, { logger, reuploadRequest: sock.updateMediaMessage }),
+      sharp: (await import("sharp")).default,
+    }),
+    (row) => store.insertMedia(row), log) : null;
 
   sock.ev.on("creds.update", saveCreds);
 
@@ -201,6 +213,7 @@ async function startSocket(store) {
   sock.ev.on("messages.upsert", ({ messages }) => {
     repairBrokenSessions(messages, AUTH_DIR, { log, seen: repairedRecently });
     const rows = (messages || []).map(normalizeMessage).filter(Boolean);
+    if (images) images.push(messages || []);
     if (rows.length) {
       const n = store.insertMessages(rows);
       if (n) log(`${n} new message(s)`);
@@ -233,6 +246,7 @@ async function startSocket(store) {
     if (chats?.length) store.upsertChats(chats.map(normalizeChat).filter(Boolean));
     if (messages?.length) {
       const rows = messages.map(normalizeMessage).filter(Boolean);
+      if (images) images.push(messages);
       const n = store.insertMessages(rows);
       log(`history sync: +${n} message(s), ${chats?.length || 0} chat(s), ${contacts?.length || 0} contact(s)`);
     }

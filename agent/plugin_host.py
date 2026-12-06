@@ -17,6 +17,7 @@ import hashlib
 import importlib.util
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
@@ -370,7 +371,7 @@ def doctor(name: str | None, config: dict[str, Any] | None = None) -> list[tuple
     out: list[tuple[str, str, str]] = []
     d = plugin_dir()
     if not d.is_dir():
-        return [("warn", "-", f"plugin folder {d} does not exist yet (create a plugin with: nightage plugin new my-plugin)")]
+        return [("ok", "-", f"plugin folder {d} does not exist yet (create a plugin with: nightage plugin new my-plugin)")]
     manifests = discover()
     if name:
         m = find(name)
@@ -546,8 +547,9 @@ def install(src: str, *, confirm: Any, force: bool = False, ref: str = "") -> Ma
             raise PluginError("cancelled")
         tmp = Path(tempfile.mkdtemp(prefix="plugin-clone-"))
         try:
-            cmd = ["git", "clone", "--depth", "1", *(["--branch", ref] if ref else []), src, str(tmp / "repo")]
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+            cmd = ["git", "clone", "--depth", "1", *([f"--branch={ref}"] if ref else []), "--", src, str(tmp / "repo")]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False,
+                               env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})   # a private repo fails instead of waiting for a password
             if r.returncode != 0:
                 raise PluginError("git clone failed: " + (r.stderr.strip().splitlines() or ["unknown error"])[-1])
             placed = _place(tmp / "repo", dest_root, force)

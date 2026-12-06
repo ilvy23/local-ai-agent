@@ -109,6 +109,28 @@ CREATE TABLE IF NOT EXISTS wa_aliases (
     jid TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+-- Images of 1:1 chats (opt-in: whatsapp.download_images), copied from the bridge into a private folder.
+CREATE TABLE IF NOT EXISTS wa_media (
+    msg_id TEXT PRIMARY KEY,
+    chat_jid TEXT NOT NULL,
+    path TEXT NOT NULL,
+    thumb_path TEXT NOT NULL,
+    mime TEXT,
+    bytes INTEGER,
+    saved_at TEXT NOT NULL
+);
+
+-- What a vision model saw in an image. Only images with a row here count as "looked at": the analysis and the
+-- explorer use nothing else, so an image no model has seen never shows up as if it had been understood.
+CREATE TABLE IF NOT EXISTS wa_media_vision (
+    msg_id TEXT PRIMARY KEY,
+    model TEXT NOT NULL,
+    description TEXT NOT NULL,
+    kind TEXT,
+    text_in_image TEXT,
+    viewed_at TEXT NOT NULL
+);
 """
 
 
