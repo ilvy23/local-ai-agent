@@ -13,6 +13,7 @@ and explicit.
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -109,7 +110,10 @@ def refresh_once(config: dict[str, Any], log=lambda m: None) -> dict[str, int]:
             if autoreply._mode(config) != "off":
                 set_activity(config, "auto-reply: drafting")
                 autoreply.handle_inbound(store, llm, config, log=log)
-                autoreply.flush_due(store, config, _bridge(config), log=log)
+                # Real sends need the switch in THIS process; without it every due row
+                # would burn its retries on the client's refusal and end up 'failed'.
+                if autoreply._mode(config) == "shadow" or os.environ.get("AGENT_WA_ALLOW_SEND") == "1":
+                    autoreply.flush_due(store, config, _bridge(config), log=log)
         except Exception:  # noqa: BLE001 - auto-reply must never break a pass
             log("auto-reply step skipped")
         set_activity(config, "idle")
@@ -126,6 +130,7 @@ def _refresh_speech_profiles(store, llm, config: dict, log) -> None:
         return
     from datetime import UTC, datetime, timedelta
 
+    from agent.worker_status import set_activity
     from whatsapp.speech import build_speech_profile
     from whatsapp.tools import resolve_contact
 

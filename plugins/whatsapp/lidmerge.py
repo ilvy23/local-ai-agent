@@ -91,6 +91,11 @@ def _merge_one(store, lid: str, pn: str) -> bool:
         else:
             c.execute(f"UPDATE {table} SET {key} = ? WHERE {key} = ?", (pn, lid))
 
+    # Auto-reply rows and aliases follow the contact, so a queued reply is not
+    # left addressed to a JID the bridge allowlist no longer knows.
+    c.execute("UPDATE wa_autoreply SET contact_jid = ? WHERE contact_jid = ?", (pn, lid))
+    c.execute("UPDATE wa_aliases SET jid = ? WHERE jid = ?", (pn, lid))
+
     # Summaries can't be incrementally patched after messages move underneath
     # them (older merged-in messages sit before the cursor), so reset the phone
     # chat's summary + cursor to rebuild cleanly, and drop the @lid summary.

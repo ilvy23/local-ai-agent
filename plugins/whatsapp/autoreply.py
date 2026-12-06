@@ -219,9 +219,9 @@ def _sent_today(store, config: dict | None = None) -> int:
     real mode would have sent, so it counts like 'sent' - the simulation must hit
     the same daily cap the real mode would. Real mode counts real sends only."""
     start = int(datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
-    status = "'shadow_sent'" if config is not None and _mode(config) == "shadow" else "'sent'"
+    status = "'shadow_sent'" if config is not None and _mode(config) == "shadow" else "'sent','sending'"
     return store.conn.execute(
-        f"SELECT COUNT(*) FROM wa_autoreply WHERE status={status} AND send_at>=?", (start,)
+        f"SELECT COUNT(*) FROM wa_autoreply WHERE status IN ({status}) AND send_at>=?", (start,)
     ).fetchone()[0]
 
 
@@ -326,6 +326,27 @@ def _send_failure(store, row_id: int, max_attempts: int = MAX_SEND_ATTEMPTS) -> 
     store.conn.commit()
 
 
+def _maybe_delivered(exc: Exception) -> bool:
+    """True unless the error proves the bridge never got the request (it was not
+    reachable, or refused our token). A read timeout or a dropped connection can
+    come AFTER the bridge sent the message, so such a row must never be retried."""
+    import httpx
+
+    from whatsapp.bridge_client import BridgeError
+
+    cause = exc.__cause__
+    if isinstance(exc, BridgeError) and cause is None:
+        return False  # token rejected before any send
+    return not isinstance(cause, (httpx.ConnectError, httpx.ConnectTimeout))
+
+
+def _outcome_unknown(store, row_id: int) -> None:
+    """Leave the row 'sending' (it counts as sent for every limit) and say why."""
+    store.conn.execute(
+        "UPDATE wa_autoreply SET reason='send outcome unknown' WHERE id=? AND status='sending'", (row_id,))
+    store.conn.commit()
+
+
 def nudge_if_quiet(store, llm, config: dict, bridge, log=lambda _m: None) -> int:
     """Loop mode: if an allowlisted contact has gone quiet, send one opener to
     revive the chat. Bounded by max_nudges, quiet hours, the same sensitive gate
@@ -341,10 +362,14 @@ def nudge_if_quiet(store, llm, config: dict, bridge, log=lambda _m: None) -> int
     now = int(time.time())
     hour = datetime.now().astimezone().hour
     quiet_hours = tuple(lc.get("quiet_hours", [23, 8]))
+    cap = _cfg(config).get("daily_cap", 8)
     sent = 0
     for jid in _allow_jids(store, config):
         if _is_group_jid(jid):
             continue
+        if cap and _sent_today(store, config) >= cap:
+            log("nudge skipped: daily cap reached")
+            break
         if not _should_nudge(
             now, _last_message_ts(store, jid), lc.get("quiet_after_s", 900),
             _nudges_since_last_inbound(store, jid, config), lc.get("max_nudges", 2),
@@ -388,7 +413,13 @@ def nudge_if_quiet(store, llm, config: dict, bridge, log=lambda _m: None) -> int
         store.conn.commit()
         try:
             result = bridge.send(jid, msg)
-        except Exception as exc:  # noqa: BLE001 - a failed nudge is not fatal; leave it 'sending', never resent
+        except Exception as exc:  # noqa: BLE001 - a failed nudge is not fatal and is never resent
+            if _maybe_delivered(exc):
+                _outcome_unknown(store, row_id)
+            else:
+                store.conn.execute(
+                    "UPDATE wa_autoreply SET status='failed', reason='send failed' WHERE id=? AND status='sending'",
+                    (row_id,))
             log(f"nudge send failed: {exc}")
             continue
         if not (result or {}).get("ok"):
@@ -575,7 +606,7 @@ def flush_due(store, config: dict, bridge, log=lambda _m: None) -> int:
         # Stale schedule: due for longer than stale_after_s means something went
         # wrong (cap hit yesterday, machine off, mode switched later) - the context
         # is gone, so expire it rather than send an out-of-date reply.
-        if stale_after and now - row["send_at"] > stale_after:
+        if stale_after is not None and now - row["send_at"] > stale_after:
             store.conn.execute(
                 "UPDATE wa_autoreply SET status='expired', reason='stale schedule' WHERE id=?",
                 (row["id"],),
@@ -599,7 +630,7 @@ def flush_due(store, config: dict, bridge, log=lambda _m: None) -> int:
                 store.conn.execute("UPDATE wa_autoreply SET status='cancelled', reason='you replied' WHERE id=?", (row["id"],))
                 continue
         if cap and _sent_today(store, config) >= cap:
-            log("auto-reply daily cap reached; holding the rest")
+            log(f"auto-reply daily cap reached; the rest waits, and expires once older than {stale_after}s")
             break
         if _rate_limited(store, row["contact_jid"], config):
             store.conn.execute(
@@ -624,8 +655,11 @@ def flush_due(store, config: dict, bridge, log=lambda _m: None) -> int:
         _mark_sending(store, row["id"])
         try:
             result = bridge.send(row["contact_jid"], row["draft"])
-        except Exception as exc:  # noqa: BLE001 - a failed send retries until the attempt cap
-            _send_failure(store, row["id"])
+        except Exception as exc:  # noqa: BLE001 - retried only if it surely did not go out
+            if _maybe_delivered(exc):
+                _outcome_unknown(store, row["id"])
+            else:
+                _send_failure(store, row["id"])
             log(f"auto-reply send failed: {exc}")
             continue
         if not (result or {}).get("ok"):

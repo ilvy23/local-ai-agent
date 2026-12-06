@@ -410,6 +410,8 @@ def _make_send_tool(store, config: dict[str, Any]) -> Tool:
             return _ambiguous_msg(contact, res.matches)
         if res.jid is None:
             return _no_match_msg(contact)
+        if res.jid.endswith(("@g.us", "@broadcast", "@newsletter")):
+            return f"Not sent: {res.name or res.jid} is a group or broadcast, and this tool only sends to one person."
         try:
             bridge = _bridge_client(config)
             result = bridge.send(res.jid, text)
