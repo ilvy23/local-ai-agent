@@ -511,12 +511,12 @@ def test_no_sleep_skips_time_sleep_and_a_sleepy_run_says_so(tmp_path, monkeypatc
     t0 = time.time()
     fast = eng.execute("run", {"command": "python3 slow.py", "no_sleep": "true"})
     assert fast.startswith("exit code 0") and "typed 2" in fast and time.time() - t0 < 5 and "no_sleep" not in fast
-    monkeypatch.setattr(T, "SLOW_RUN_S", 0.5)
-    (repo / "nap.py").write_text("import time\ntime.sleep(0.8)\nprint('done')\n")
+    monkeypatch.setattr(T, "SLOW_RUN_S", 1.5)       # long enough that interpreter start-up on a slow runner is a small share
+    (repo / "nap.py").write_text("import time\ntime.sleep(2.0)\nprint('done')\n")
     sleepy = eng.tools.run(command="python3 nap.py")
     assert "used only" in sleepy and "no_sleep=true" in sleepy
     assert "used only" not in eng.tools.run(command="python3 nap.py", no_sleep=True)
-    assert "used only" not in eng.tools.run(command="sleep 0.8")                       # not Python: the switch would not help
+    assert "used only" not in eng.tools.run(command="sleep 2")                       # not Python: the switch would not help
 
 
 def test_paging_through_the_same_output_gets_one_hint_and_a_reasoning_step(tmp_path):
