@@ -90,8 +90,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -DryRun -Yes -Source .
-          pwsh -NoProfile -ExecutionPolicy Bypass -File install.ps1 -DryRun -Yes -Source .
+          powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -DryRun -Yes -Force -Source .
+          pwsh -NoProfile -ExecutionPolicy Bypass -File install.ps1 -DryRun -Yes -Force -Source .
 
   # Lint the installers (no secrets, no network beyond installing the linters).
   installer-lint:
