@@ -126,7 +126,7 @@ ACT = [
     "python3 a.py", "python3 -c \"open('f','w').write('x')\"", "python3 -c \"open('f', 'a')\"", "python3 -c \"from pathlib import Path; Path('f').write_text('x')\"",
     "python3 -c 'import shutil; shutil.rmtree(\"d\")'", "python3 -c 'import os; os.remove(\"f\")'", "python3 -c 'import os; os.system(\"ls\")'",
     "python3 -c 'exec(\"1\")'", "python3 -c \"open('f', mode)\"", "python3 -m pytest", "python3",
-    "find . -delete", "find . -name x -exec rm {} \;", "find . -execdir rm {} +", "find . -ok rm {} \;", "find . -fprint out.txt",
+    "find . -delete", "find . -name x -exec rm {} \\;", "find . -execdir rm {} +", "find . -ok rm {} \\;", "find . -fprint out.txt",
     "sed -i 's/a/b/' a.py", "sed -ni 'p' a.py", "sed -i.bak 's/a/b/' a.py", "sed --in-place 's/a/b/' a.py", "sed 's/a/b/w out.txt' a.py",
     "sed -n '1w out.txt' a.py", "sed -e 'w out.txt' a.py", "sed 's/a/b/e' a.py", "sed '1e ls' a.py", "sed -f s.sed a.py",
     "awk 'BEGIN{system(\"ls\")}'", "awk '{print > \"out\"}' a.txt", "awk '{print >> \"out\"}' a.txt", "awk '{print | \"sh\"}' a.txt",

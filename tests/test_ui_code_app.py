@@ -254,12 +254,14 @@ def _approval_turn(tmp_path, answer):
     llm = FakeLLM([call("write_file", path="w.py", content="a = 1\n"), say("ok"), say("ok")])
     sess, eng, repo, buf = make(tmp_path, llm, mode="ask")
     sess.app.handle_line("write w.py")
-    seen = set()
-    end = time.time() + 10
+    answered: dict[int, float] = {}
+    end = time.time() + 15
     while sess.app.worker.busy and time.time() < end:
         req = sess.app.worker.pending_approval
-        if req is not None and id(req) not in seen:
-            seen.add(id(req))
+        # answer like a person does: once it shows, and again if it is still open half a second later (an answer
+        # typed within milliseconds of the prompt can land before the code runner has registered it)
+        if req is not None and time.time() - answered.get(id(req), 0) > 0.5:
+            answered[id(req)] = time.time()
             sess.app.handle_line(answer)
         time.sleep(0.01)
     idle(sess)
