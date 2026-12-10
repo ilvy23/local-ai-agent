@@ -124,6 +124,11 @@ class CodeApp(NightageApp):
             fs.ctx_used, fs.ctx_limit = int(s["ctx_used"]), int(s["ctx_limit"])
         return fs
 
+    def build_dock(self):
+        dock = super().build_dock()
+        dock.wait_on_eof = self.session.once
+        return dock
+
     def _turn_ended(self, outcome: str) -> None:
         super()._turn_ended(outcome)
         if self.session.once and outcome == "done" and not len(self.queue) and self.dock is not None:

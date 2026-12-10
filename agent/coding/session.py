@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from agent import brand
 from agent.coding import config as coding_config
 from agent.coding.edit.apply import apply_edits
 from agent.coding.edit.format import parse_edits
@@ -260,7 +261,7 @@ def run_once(repo_root, task: str, files: list[str], config: dict | None = None,
         diff = ws.diff()
         if att.ok:
             if cfg.get("auto_commit", True):
-                ws.commit(f"agent code: {task[:60]}")
+                ws.commit(f"{brand.CMD} code: {task[:60]}")
                 ws.keep = True
             # On session end (success only): persist this solution pattern for future reuse.
             if store is not None:

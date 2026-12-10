@@ -289,3 +289,18 @@ def test_injection_scrub_still_runs_on_pages_deep_research_reads(monkeypatch):
     assert not any("rm -rf" in call for call in complete.calls)                       # the injected text never reached the model
     assert not any("ignore all previous instructions" in call.lower() for call in complete.calls)
     assert "rm -rf" not in dr.context_notes
+
+
+def test_blocked_search_engines_are_a_failed_search_not_missing_evidence():
+    """web_search reports blocked engines as text, not an exception: the report must say the search could not run."""
+    events = []
+
+    def blocked(query: str, **_kwargs) -> str:
+        return "web search failed: every search engine refused or failed (duckduckgo answered http 202)."
+
+    out = deep.run_deep_research("q?", complete=fake_complete({}), web_search=blocked, web_fetch=fake_fetch,
+                                 write_file=lambda path, content, **_k: "ok", budget_chars=100000,
+                                 progress=lambda e, f: events.append((e, f)))
+    assert "search failed" in out["markdown"] and "202" in out["markdown"] and "No sources with usable evidence" not in out["markdown"]
+    assert "AGENT_SEARXNG_URL" in out["markdown"] and "tell the user" not in out["markdown"]
+    assert [f["findings"] for e, f in events if e == "run_done"] == [0]          # nothing counts as answered

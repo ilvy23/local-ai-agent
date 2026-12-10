@@ -9,7 +9,7 @@ install of THIS repo, so changes are live immediately - keep the working tree ru
   `doctor/`, `memory/`, `night/`, `web/` (FastAPI routes + static JS), `wa_public.py`/`wa_private.py`/`wa_shared.py`
   (WhatsApp CLI; the real logic lives in the private plugin `~/.config/agent/plugins/whatsapp`, its own git repo).
 - `tests/` - pytest, ~4900 tests, all offline (fake LLMs, in-memory sqlite). `scripts/` - one-off tools and e2e dry runs.
-- `HANDOFF.md` - long design history. `config.yaml` is the user's live config (git-ignored) - never commit it.
+- `HANDOFF.md` - long design history (private checkout only, not exported). `config.yaml` is the user's live config (git-ignored) - never commit it.
 
 ## Commands
 - Tests: `.venv/bin/python -m pytest -q` (whole suite) or `-k <name>` / a file path for a quick run. Run the tests of

@@ -229,7 +229,7 @@ def test_reap_session_ends_exactly_what_an_attempt_left_behind(tmp_path):
         time.sleep(0.2)
         assert [pid for pid, _ in reap.members(stray.pid)] == [stray.pid]
         killed = reap.reap_session(stray.pid, grace_s=0.2)
-        assert len(killed) == 1 and "time.sleep" in killed[0]
+        assert killed == [" ".join(stray.args)[:100]]              # the reported line is cut at 100 chars: a long venv path hides the -c part
         stray.wait(timeout=5)
         assert stray.returncode is not None and keep.poll() is None
         assert reap.reap_session(stray.pid, grace_s=0) == []

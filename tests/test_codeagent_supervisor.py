@@ -393,7 +393,7 @@ def test_inhibit_child_is_started_and_terminated(tmp_path):
                              which=lambda n: "/usr/bin/" + n, popen=popen, killpg=lambda pid, sig: kills.append((pid, sig)))
     assert sup.run("t").verdict == "done"
     argv = procs[0].argv
-    assert argv[0].endswith("systemd-inhibit") and "--what=sleep:idle" in argv and "--who=agent" in argv and argv[-4:] == ["tail", f"--pid={os.getpid()}", "-f", "/dev/null"]
+    assert argv[0].endswith("systemd-inhibit") and "--what=sleep:idle" in argv and "--who=nightage" in argv and argv[-4:] == ["tail", f"--pid={os.getpid()}", "-f", "/dev/null"]
     assert kills == [(4242, signal.SIGTERM)] and procs[0].waited
 
 

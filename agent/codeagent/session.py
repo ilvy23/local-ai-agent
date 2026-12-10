@@ -327,7 +327,7 @@ def open_engine(console: Console, config: dict[str, Any], root: Path, interactiv
     engine = CodeEngine(root, config, llm, console, ask_fn=ask if interactive else None, web_tools=web, notes=notes, note_key=key,
                         events=EventLog(f"{root.name}-{int(time.time())}"), interactive=interactive)
     if test:
-        engine.profile.test_cmd = test
+        engine.profile.test_cmd = engine.user_test = test
     return engine, llm, store
 
 

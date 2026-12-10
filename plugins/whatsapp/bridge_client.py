@@ -18,7 +18,9 @@ from typing import Any
 
 import httpx
 
-_HELP = "is the bridge running? run: agent wa bridge"
+from agent import brand
+
+_HELP = f"is the bridge running? run: {brand.CMD} wa bridge"
 
 
 class BridgeError(Exception):

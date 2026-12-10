@@ -60,7 +60,7 @@ except ImportError:
 else:
     app.add_typer(night_app, name="night")
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
 
 
 @app.command("continue")
@@ -1055,11 +1055,21 @@ def _ask_gpu_mode() -> None:
         pass
 
 
+def _print_version(value: bool) -> None:
+    if value:
+        version()
+        raise typer.Exit()
+
+
 @app.callback(invoke_without_command=True)
 def main(
     ctx: typer.Context,
     profile: str = typer.Option(
         "", "--profile", help="Config profile for this run: default | phone (experimental, for small devices; see docs/PORTABILITY.md).",
+    ),
+    show_version: bool = typer.Option(
+        False, "--version", "-V", is_eager=True, help="Print the version and exit.",
+        callback=_print_version,
     ),
 ) -> None:
     if profile:

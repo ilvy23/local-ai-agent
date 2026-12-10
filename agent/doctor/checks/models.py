@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from agent import brand
+from agent.config import DEFAULT_CONFIG
 from agent.doctor import fixes
 from agent.doctor.core import Context, check, info, ok, skip, warn
 from agent.doctor.probes import model_installed
@@ -24,13 +25,20 @@ def _pull_fix(name: str) -> dict:
 
 @check("models", "models", "Configured models", core=True, timeout=10)
 def configured(ctx: Context):
+    from agent.doctor.checks.config import role_picks
     from agent.doctor.core import Result
 
     m = ctx.section("models")
     oll = ctx.ollama
+    picks: dict | None = None
     out: list[Result] = []
     for key, title in _ROLES + tuple(r for r in _OPTIONAL_ROLES if m.get(r[0])):
         name = m.get(key) or ""
+        if oll.reachable and name in ("", "auto", DEFAULT_CONFIG["models"].get(key)):
+            picks = role_picks(ctx)[0].roles if picks is None else picks
+            pick = picks.get(key)
+            if pick and pick.source == "auto" and pick.model:
+                name = pick.model        # not chosen by the user: check what a run really uses, not the shipped placeholder
         if name == "auto":
             continue
         cid = f"model_{key}"

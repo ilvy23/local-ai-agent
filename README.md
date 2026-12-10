@@ -2,9 +2,9 @@
 
 # Nightage
 
-**A local AI agent that lives in your terminal.**
+**A local AI agent that lives in your terminal, and a private, fully local lens on your WhatsApp chats.**
 
-It chats, remembers, searches the web, and writes code — all against your own
+It chats, remembers, searches the web, writes code, and understands your conversations — all against your own
 [Ollama](https://ollama.com). No account, no API key, nothing phoning home.
 
 > **Runs on Ollama only (for now).** Every model call goes to a local Ollama server; other backends
@@ -29,6 +29,45 @@ It chats, remembers, searches the web, and writes code — all against your own
 | <img src="docs/media/home.png" width="320" alt="Start screen with live status"> | <img src="docs/media/run.png" width="320" alt="A finished run with plan, diff and verification"> | <img src="docs/media/phone.png" width="180" alt="The start screen at 44 columns"> |
 
 </div>
+
+## Your WhatsApp, understood locally
+
+The optional [WhatsApp plugin](#whatsapp-optional-plugin) reads your chats on **your** machine and does things no
+cloud service will do with them:
+
+<div align="center">
+
+<img src="docs/media/explorer.gif" alt="The chat explorer: a year of messages grows into topics, findings and inside jokes while the timeline plays" width="760">
+
+<sub>The chat explorer on synthetic demo data: topics, findings with their evidence and callbacks grow as a year of messages plays.</sub>
+
+<img src="docs/media/explorer-graph.jpg" alt="The chat explorer graph: a year of messages clustered into topics, with findings as labelled nodes" width="760">
+
+<sub>The same view held still: every message is a point, the graph pulls them into topics, and each finding sits on the evidence that supports it — all offline, in one self-contained HTML file.</sub>
+
+| A cluster up close | How two people move together | A photo in context |
+|:--:|:--:|:--:|
+| <img src="docs/media/explorer-graph-detail.jpg" width="250" alt="A zoomed-in cluster: individual messages as nodes around a topic, with findings like 'Music is a shared topic' and 'one side pursues while the other withdraws'"> | <img src="docs/media/explorer-dynamics.jpg" width="250" alt="Dynamics tab: reply time, initiative, mood and length per week, and which of them move together"> | <img src="docs/media/explorer-image.jpg" width="250" alt="A photo in its chat context with what the model saw in it"> |
+
+</div>
+
+- **Replies in your own voice, per person.** It learns how *you* write to *that* contact, reads the vibe of their
+  last message (irony and sarcasm included) and drafts an answer. Nothing is sent unless you switch sending on.
+- **A shadow day.** It drafts every reply like the real thing, sends nothing, and in the evening compares its drafts
+  with what you actually answered.
+- **Your plans as ground truth.** Text yourself `cinema at 8pm`; drafts use it to answer "are you free tonight?" and
+  never invent an excuse.
+- **The dynamics of a conversation.** `nightage wa analyze` names what happens *between* two people over time, with
+  quotes as evidence: who carries the conversation, bids for attention and how they are answered, repair after
+  tension, one side pursuing while the other withdraws. The explorer measures reply times, initiative, mood and
+  message length per week and shows which of them move together. Patterns, never diagnoses.
+- **Photos, understood.** Optionally the bridge keeps the photos of 1:1 chats (never view-once images) and a local
+  vision model describes them; only images a model has actually looked at feed the analysis.
+- **Everything stays local.** Messages, photos and analyses live in your own database; the explorer is one HTML file
+  that loads nothing from the network.
+
+> The bridge is an unofficial WhatsApp Web client: using it is against WhatsApp's terms and can get an account
+> restricted. Details and the full feature list in the [WhatsApp section](#whatsapp-optional-plugin).
 
 ## The terminal UI in ten lines
 
@@ -124,7 +163,7 @@ What it does:
 - **Reply drafts in your own voice**, per chat: it learns how *you* write to *that* person (style profile), reads
   the vibe of the last message (irony, sarcasm, mood) and writes a draft. **Nothing is sent** unless you turn sending
   on explicitly (two separate switches, see below).
-- **Today's plans**: text your plans to yourself in WhatsApp ("message yourself"), e.g. `kino um 20 uhr`. Drafts
+- **Today's plans**: text your plans to yourself in WhatsApp ("message yourself"), e.g. `cinema at 8pm`. Drafts
   use them to answer "when are you free?" or to decline a clashing invite, and never invent plans that are not there.
 - **Auto-reply with guard rails**: modes `off`, `draft` (only drafts), `shadow` (a test day: drafts exactly like the
   real thing and compares them with what you really answered in the evening, nothing is ever sent) and `auto`
@@ -141,11 +180,13 @@ What it does:
 Install (Node.js 20+ for the bridge):
 
 ```bash
-mkdir -p ~/.config/agent/plugins && cp -r plugins/whatsapp ~/.config/agent/plugins/   # Windows: %APPDATA%\agent\plugins
-cd ~/.config/agent/plugins/whatsapp/bridge && npm install
+nightage wa install     # the plugin and its bridge, in one step (--update later refreshes the code, your login stays)
 nightage wa bridge      # starts the bridge; the first run shows a QR code: WhatsApp > Linked devices > Link a device
 nightage wa sync        # (in a second terminal) pull your chats into the local database
 ```
+
+If the bridge says "connected" but nothing arrives any more, the link on the phone has expired: `nightage wa status`
+says so. Stop the bridge, run `nightage wa pair --reset` and scan the new QR code.
 
 Sending stays off until **both** `WA_SENDING_ENABLED=1` (bridge) and `AGENT_WA_ALLOW_SEND=1` (nightage) are set.
 For the persona fine-tune: `nightage wa clone-setup` once (creates a separate Python environment with Unsloth and
@@ -153,56 +194,74 @@ PyTorch, a few GB), then `nightage wa clone <contact>`.
 
 ## Install
 
-One line, then answer the questions (each has a safe default; nothing needs admin/root, nothing is changed before you say yes).
-Full guide with pictures-in-text: [docs/INSTALL.md](docs/INSTALL.md).
+**Three steps, about five minutes** (most of it is the model download).
 
-**Windows** (open "Windows PowerShell" from the Start menu; UNVERIFIED on real hardware, please report problems):
+**1. Paste one line**
+
+<table>
+<tr><th>Windows (PowerShell)</th><th>macOS · Linux · Termux</th></tr>
+<tr><td>
 
 ```powershell
 irm https://raw.githubusercontent.com/ilvy23/local-ai-agent/main/install.ps1 | iex
 ```
 
-**macOS, Linux, Termux:**
+</td><td>
 
 ```sh
 curl -LsSf https://raw.githubusercontent.com/ilvy23/local-ai-agent/main/install.sh | sh
 ```
 
-Then type **`nightage`**. (`nightage demo` shows what it looks like without any AI model.)
-On a phone, the models can run on the phone itself: [step-by-step guide](docs/TERMUX.md).
+</td></tr>
+</table>
 
-Prefer to read it first? Download it, look at it, then run it: `curl -LsSf <url> -o install.sh`, `less install.sh`, `sh install.sh`
-(Windows: `irm <url> -OutFile install.ps1`, `notepad install.ps1`, `powershell -ExecutionPolicy Bypass -File install.ps1`).
-Options: `--dry-run` (show everything, change nothing), `--yes`, `--no-ollama`, `--no-model`, `--source`, `--uninstall`
-(PowerShell: `-DryRun -Yes -NoOllama -NoModel -Source -Uninstall`).
+**2. Answer a few questions.** Every question has a safe default, nothing is changed before you say yes, and
+nothing needs admin or root. The installer brings its own Python, helps you install [Ollama](https://ollama.com) and
+picks **one** model that fits your RAM and GPU.
 
-The installer checks your system, installs [uv](https://docs.astral.sh/uv/) (which brings its own Python, so you never install Python by
-hand), installs Nightage in a private environment, helps you install [Ollama](https://ollama.com), picks ONE model that fits your
-RAM/GPU, and finishes with `nightage doctor`. Re-running it repairs or upgrades. Remove everything with `--uninstall`.
+**3. Type `nightage`.** That's it. No model yet? `nightage demo` shows the whole interface with a scripted fake AI.
+
+<sub>Tested on fresh installs of Ubuntu 24.04 and 26.04, Debian 13, Fedora 45, Arch Linux and Windows 11, and on
+macOS in CI. Something odd? `nightage doctor` tells you exactly what is missing. Running the installer again repairs
+or upgrades; `--uninstall` removes it (your data stays unless you say otherwise).</sub>
+
+**Want the WhatsApp part too?** Three more commands (the bridge needs [Node.js](https://nodejs.org) 20+):
+
+```bash
+nightage wa install  # downloads the plugin and its bridge
+nightage wa bridge   # shows a QR code: WhatsApp > Linked devices > Link a device
+nightage wa sync     # in a second terminal: your chats, now on your own disk
+```
+
+Setup details and the risks of an unofficial client are in the [WhatsApp section](#whatsapp-optional-plugin).
+
+<details>
+<summary>Read the script before running it, and all options</summary>
+
+```sh
+curl -LsSf https://raw.githubusercontent.com/ilvy23/local-ai-agent/main/install.sh -o install.sh
+less install.sh
+sh install.sh
+```
+
+Windows: `irm <url> -OutFile install.ps1`, `notepad install.ps1`, `powershell -ExecutionPolicy Bypass -File install.ps1`.
+
+Options: `--dry-run` (show everything, change nothing), `--yes`, `--no-ollama` (Ollama runs on another machine: set
+`OLLAMA_HOST`), `--model NAME`, `--no-model`, `--source`, `--uninstall`
+(PowerShell: `-DryRun -Yes -NoOllama -Model -NoModel -Source -Uninstall`).
+A phone can run the models itself: [Termux guide](docs/TERMUX.md). Long version: [docs/INSTALL.md](docs/INSTALL.md).
+</details>
 
 <details>
 <summary>Already have uv and Ollama?</summary>
 
 ```bash
-uv sync
-ollama pull qwen2.5:7b
-ollama pull bge-m3
-ollama pull qwen2.5-coder:7b   # for `nightage code`
+uv tool install "agent @ git+https://github.com/ilvy23/local-ai-agent"
+ollama pull qwen3.5:4b                 # or any chat model you like
+nightage models use qwen3.5:4b
+nightage doctor
 ```
 </details>
-
-<details>
-<summary>Plain pip instead of uv</summary>
-
-```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install .
-nightage doctor        # checks Python, packages, Ollama, models, GPU, config
-```
-</details>
-
-**No model yet?** `nightage demo` plays a scripted fake agent so you can look around the terminal UI without
-Ollama, and `nightage doctor` tells you exactly what is missing on your machine.
 
 ## Using it
 

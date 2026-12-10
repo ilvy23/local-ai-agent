@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import hashlib
 
+from agent import brand
 from agent.coding import config as coding_config
 from agent.coding.session import Outcome, attempt
 from agent.coding.verify.checks import run_ladder
@@ -77,7 +78,7 @@ def run(repo_root, task: str, files: list[str], config: dict | None = None,
             if att.ok:
                 diff = ws.diff()
                 if cfg.get("auto_commit", True):
-                    ws.commit(f"agent code: {task[:60]}")
+                    ws.commit(f"{brand.CMD} code: {task[:60]}")
                     ws.keep = True
                 trail.append(f"attempt {real + 1}: fixed")
                 return Outcome(ok=True, stage="fixed", diff=diff,

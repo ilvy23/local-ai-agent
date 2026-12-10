@@ -618,3 +618,13 @@ def test_report_roundtrips_through_json(env):
     rep = update.check_for_updates(CFG, http=FakeHttp({LATEST: release("v0.2.0")}), install=inst0(env), root=env, now=5.0)
     back = update.UpdateReport.from_dict(json.loads(json.dumps(rep.to_dict())))
     assert back.framework.latest == "0.2.0" and back.checked_at == 5.0 and back.schema == update.CACHE_SCHEMA
+
+
+@pytest.mark.parametrize("flag", ["--version", "-V"])
+def test_version_flag_prints_the_version_and_runs_nothing_else(flag):
+    from typer.testing import CliRunner
+
+    from agent.main import __version__, app
+
+    r = CliRunner().invoke(app, [flag])
+    assert r.exit_code == 0 and __version__ in r.output

@@ -31,6 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Callable
 
+from agent import brand
 from whatsapp import llm_util as U
 from whatsapp import persona_stats as P
 
@@ -377,7 +378,7 @@ def reply_as(
     Returns {'messages': [...], 'candidates': [{'messages', 'style', 'sem', 'ai', 'judge', 'score'}], 'chosen': i}."""
     card = card or load_card(store, jid)
     if not card:
-        raise ValueError("Kein Klon gebaut - erst `agent wa persona build`.")
+        raise ValueError(f"No clone built yet - run `{brand.CMD} wa persona build` first.")
     name = card["name"] or "Person"
     model = config["models"]["background"]
     say = on_progress or (lambda m: None)
@@ -491,7 +492,7 @@ def evaluate(
     numbers are leak-free, the A/B test is a slightly optimistic estimate and is reported as such."""
     card = load_card(store, jid)
     if not card:
-        raise ValueError("Kein Klon gebaut.")
+        raise ValueError(f"No clone built yet - run `{brand.CMD} wa persona build` first.")
     name = card["name"]
     say = on_progress or (lambda m: None)
     rows_all = chat_rows(store, jid)
@@ -568,7 +569,7 @@ def export_sft(store, jid: str, out_dir: Path | None = None, *, window_rows: int
     Split by time (the newest `val_share` is validation). No training happens here."""
     card = load_card(store, jid)
     if not card:
-        raise ValueError("Kein Klon gebaut.")
+        raise ValueError(f"No clone built yet - run `{brand.CMD} wa persona build` first.")
     name = card["name"]
     rows = chat_rows(store, jid)
     exs = [e for e in P.exchanges(rows) if e.reply.texts and e.stimulus is not None]

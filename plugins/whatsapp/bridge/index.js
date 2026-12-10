@@ -88,7 +88,10 @@ async function main() {
       getConnected: () => conn.connected,
       getPaired: () => conn.paired,
       getMe: () => conn.me,
-      getMeLid: () => conn.meLid,
+      // a fresh link often has no lid on sock.user yet, but the login state carries it: read it at every call
+      getMeLid: () => conn.meLid || ((conn.sock?.authState?.creds?.me?.lid || "").split(":")[0].split("@")[0] || null),
+      getConnectedAt: () => conn.connectedAt || null,
+      getLastEventAt: () => (conn.lastEventAt ? Math.floor(conn.lastEventAt / 1000) : null),
       // Send a text — HARD allowlist here in the bridge (defense in depth): even
       // a bug on the Python side can never message anyone but the allowed JIDs.
       // Set WA_ALLOWED_SEND to a comma-separated JID list to enable sending.
@@ -183,6 +186,7 @@ async function startSocket(store) {
 
     if (connection === "open") {
       conn.connected = true;
+      conn.connectedAt = Math.floor(Date.now() / 1000);
       conn.paired = true;
       const me = sock.user?.id ? sock.user.id.split(":")[0].split("@")[0] : "unknown";
       conn.me = me;
@@ -213,6 +217,10 @@ async function startSocket(store) {
   sock.ev.on("messages.upsert", ({ messages }) => {
     repairBrokenSessions(messages, AUTH_DIR, { log, seen: repairedRecently });
     const rows = (messages || []).map(normalizeMessage).filter(Boolean);
+    // counts only (never content): shows whether WhatsApp delivers at all, and how much is dropped as undecryptable/protocol
+    const stubs = (messages || []).filter((m) => m?.messageStubType && !m.message).length;
+    conn.lastEventAt = Date.now();
+    log(`events: ${(messages || []).length} received, ${stubs} undecryptable, ${rows.length} kept`);
     if (images) images.push(messages || []);
     if (rows.length) {
       const n = store.insertMessages(rows);
@@ -244,6 +252,7 @@ async function startSocket(store) {
   sock.ev.on("messaging-history.set", ({ messages, contacts, chats }) => {
     if (contacts?.length) store.upsertContacts(contacts.map(normalizeContact).filter(Boolean));
     if (chats?.length) store.upsertChats(chats.map(normalizeChat).filter(Boolean));
+    conn.lastEventAt = Date.now();
     if (messages?.length) {
       const rows = messages.map(normalizeMessage).filter(Boolean);
       if (images) images.push(messages);

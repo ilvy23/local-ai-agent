@@ -209,7 +209,7 @@ def wants_vulkan(model: str) -> bool:
     server. With no choice made (non-interactive runs) the name pattern decides."""
     from agent import gpumode
 
-    if is_remote():                      # a remote gateway serves everything; the local Vulkan server is not part of it
+    if is_remote() or model in _VULKAN_CANNOT_LOAD:   # a remote gateway serves everything / this server failed to load it
         return False
     mode = gpumode.current_mode()
     if mode == gpumode.DUAL:
@@ -221,6 +221,25 @@ def wants_vulkan(model: str) -> bool:
 
 
 _VULKAN_RETRY_S = 30.0                       # a failed check of the Vulkan server is not repeated before this
+_VULKAN_CANNOT_LOAD: set[str] = set()        # models the Vulkan server failed to load in this process: they use the default server
+_LOAD_FAILED = re.compile(r"error loading model|llama-server process has terminated|failed to load model", re.IGNORECASE)
+
+
+def _note_vulkan_load_failure(response: httpx.Response) -> None:
+    """Response hook of the Vulkan client: a model this server cannot load (its llama.cpp build lacks the architecture)
+    is remembered, so the next request for it goes to the default server instead of failing the same way again."""
+    if response.status_code < 400 or response.request.url.path not in ("/api/chat", "/api/generate"):
+        return
+    try:
+        response.read()
+        if not _LOAD_FAILED.search(response.text):
+            return
+        model = str(json.loads(response.request.content or b"{}").get("model") or "")
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return
+    if model and model not in _VULKAN_CANNOT_LOAD:
+        _VULKAN_CANNOT_LOAD.add(model)
+        log.warning("the Vulkan server cannot load %s (%s); using the default server for it", model, response.text[:160])
 _VULKAN_STATE: dict[str, Any] = {"down_since": None, "unit": None}
 
 
@@ -797,6 +816,7 @@ class OllamaClient:
                 base_url=vulkan_base_url(),
                 transport=self._transport,
                 timeout=httpx.Timeout(self._timeout, connect=CONNECT_TIMEOUT_S),
+                event_hooks={"response": [_note_vulkan_load_failure]},
             )
         return self._vk_client
 
@@ -955,6 +975,8 @@ class OllamaClient:
         vk = getattr(self, "_vk_client", None) is not None and client is self._vk_client
         try:
             with client.stream("POST", "/api/chat", json=payload) as response:
+                if response.status_code >= 400:
+                    response.read()          # a short {"error": ...}: read it so the raised HTTPStatusError can name the reason
                 yield response
         except (httpx.ConnectError, httpx.RemoteProtocolError) as exc:
             if vk and not isinstance(exc, VulkanServerDown):

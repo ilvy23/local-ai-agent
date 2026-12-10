@@ -14,14 +14,14 @@ when several match.
 
 from __future__ import annotations
 
-import os
-
 import logging
+import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from agent import brand
 from agent.config import PROJECT_ROOT
 from agent.tools.registry import Tool, ToolRegistry
 from whatsapp.bridge_client import BridgeClient
@@ -431,7 +431,7 @@ def _make_send_tool(store, config: dict[str, Any]) -> Tool:
                     f"Send blocked: {res.name or res.jid} is not on the "
                     "WhatsApp bridge's own send allowlist yet - a separate, "
                     "stricter safety gate than the approval prompt you just "
-                    f"answered. To allow it, run: agent wa auto allow add {contact!r}"
+                    f"answered. To allow it, run: {brand.CMD} wa auto allow add {contact!r}"
                 )
             return f"Send failed: {err}"
         return f"Sent to {res.name or res.jid}: {text!r}"

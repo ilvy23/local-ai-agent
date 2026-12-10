@@ -12,6 +12,7 @@ from __future__ import annotations
 import httpx
 
 from agent.budget import Budget, BudgetExhausted
+from agent import brand
 from agent.coding import config as coding_config
 from agent.coding.session import Outcome
 from agent.coding.tools import build_coding_tools
@@ -229,7 +230,7 @@ def run_goal(repo_root, goal: str, config: dict | None = None, llm=None,
                 # code before churning on tests, and losing it is worse than a
                 # slightly noisier branch list. Commit under a WIP prefix.
                 if diff and cfg.get("auto_commit", True):
-                    ws.commit(f"agent code WIP (stalled): {goal[:50]}")
+                    ws.commit(f"{brand.CMD} code WIP (stalled): {goal[:50]}")
                     ws.keep = True
                 return Outcome(ok=False, stage="stuck", diff=diff, attempts=step + 1,
                                branch=ws.branch if ws.keep else "",
@@ -242,7 +243,7 @@ def run_goal(repo_root, goal: str, config: dict | None = None, llm=None,
                     diff = ws.diff()  # capture before committing (commit clears the staged diff)
                     usage = _usage_note(llm, ex["model"], diff)
                     if cfg.get("auto_commit", True):
-                        ws.commit(f"agent code: {goal[:60]}")
+                        ws.commit(f"{brand.CMD} code: {goal[:60]}")
                         ws.keep = True
                     events.emit("finished", ok=True, usage=usage)
                     return Outcome(ok=True, stage="done", diff=diff,

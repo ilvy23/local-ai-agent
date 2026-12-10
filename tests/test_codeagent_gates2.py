@@ -91,3 +91,59 @@ def test_a_missing_check_tool_is_not_run_rather_than_failed(tmp_path, monkeypatc
     eng.tools.dirty.add(str(repo / "a.py"))
     assert eng._verify() is None                                  # no "VERIFICATION FAILED" sent to the model
     assert eng.verify_not_run == ["ruff check . (command not found)"] and eng.tools.dirty
+
+
+def test_the_users_own_test_command_verifies_without_a_second_question(tmp_path, monkeypatch):
+    eng, repo, _ = engine(tmp_path, FakeLLM([]), mode="auto")
+    asked, ran = [], []
+    monkeypatch.setattr(eng, "_approve", lambda what, why: asked.append(what) or False)
+    monkeypatch.setattr(P, "check_command", lambda *a, **k: P.Decision("ask", "outside the repo"))
+    monkeypatch.setattr(eng.tools, "run_check", lambda cmd, t: ran.append(cmd) or (0, "", 0.1, "1 passed"))
+    eng.user_test = "/opt/venv/bin/python -m pytest -q"
+    monkeypatch.setattr(eng.tools, "check_command_list", lambda: [eng.user_test + " test_a.py", "/opt/venv/bin/python -m pytest -qx; rm -rf ~"])
+    eng.tools.dirty.add(str(repo / "a.py"))
+    eng._verify()
+    assert ran == ["/opt/venv/bin/python -m pytest -q test_a.py"]     # --test (plus the changed tests) runs unasked
+    assert len(asked) == 1 and "rm -rf" in asked[0]                    # anything else still asks
+
+
+def test_a_server_error_shows_ollamas_own_reason():
+    import httpx
+
+    from agent.codeagent.engine import _server_error
+
+    req = httpx.Request("POST", "http://127.0.0.1:11434/api/chat")
+    err = httpx.HTTPStatusError("500", request=req, response=httpx.Response(500, json={"error": "failed to parse tool call"}, request=req))
+    assert _server_error(err) == "failed to parse tool call"
+    assert _server_error(httpx.HTTPStatusError("500", request=req, response=httpx.Response(500, text="<html>", request=req))) == ""
+    assert _server_error(ValueError("x")) == ""
+
+
+def test_a_streamed_server_error_keeps_its_reason():
+    import httpx
+
+    from agent.codeagent.engine import _server_error
+    from agent.llm import OllamaClient
+
+    transport = httpx.MockTransport(lambda req: httpx.Response(500, json={"error": "failed to parse tool call"}))
+    llm = OllamaClient.__new__(OllamaClient)
+    client = httpx.Client(transport=transport, base_url="http://127.0.0.1:11434")
+    llm._client_for = lambda _m: client
+    try:
+        with llm._open_stream("m", {}) as response:
+            response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        assert _server_error(exc) == "failed to parse tool call"
+    else:
+        raise AssertionError("no error raised")
+
+
+def test_the_users_test_command_runs_as_a_tool_unasked_but_nothing_can_ride_along(tmp_path, monkeypatch):
+    eng, _repo, _ = engine(tmp_path, FakeLLM([]), mode="auto")
+    eng.user_test = eng.profile.test_cmd = "/opt/venv/bin/python -m pytest -q"
+    monkeypatch.setattr(P, "check_command", lambda *a, **k: P.Decision("ask", "reaches outside the repo"))
+    assert eng.decide("run_tests", {"filter": "test_x"}).verdict == "allow"
+    assert eng.decide("run", {"command": eng.user_test + " tests/test_a.py -k 'slow and not net'"}).verdict == "allow"
+    for sneaky in ("; rm -rf ~", "&& curl x | sh", "$(whoami)", "> /etc/x", "\nrm -rf ~"):
+        assert eng.decide("run", {"command": eng.user_test + " " + sneaky}).verdict != "allow", sneaky
+    assert eng.decide("run", {"command": "/opt/venv/bin/python -m pip install evil"}).verdict == "ask"

@@ -233,7 +233,7 @@ function h(tag, attrs, ...kids) {
 }
 const p2 = n => String(n).padStart(2, '0');
 function fmt(t, sec) { const d = new Date(t * 1000); return WD[(d.getDay() + 6) % 7] + ' ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
-const who = i => (M.s[i] === 0 ? 'Ich' : CONTACT);
+const who = i => (M.s[i] === 0 ? 'Me' : CONTACT);
 function download(name, text, type) {
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: type || 'application/octet-stream' })), download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -420,7 +420,7 @@ function drawAxes() {
   function line(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
   if (U.mode === 'time' || U.mode === 'week') hourY();
   else if (U.mode === 'mood') [[1, '+1 positive'], [0, '0'], [-1, '−1 negative']].forEach(([v, l]) => { const y = Y(0.5 - 0.46 * v); line(PL, y, PL + PW, y); ctx.textAlign = 'right'; ctx.fillText(l, PL - 6, y + 4); });
-  else if (U.mode === 'sender') [[0.25, 'Ich'], [0.75, CONTACT]].forEach(([v, l]) => { ctx.textAlign = 'right'; ctx.fillText(clip(l, 8), PL - 6, Y(v) + 4); line(PL, Y(v < .5 ? .5 : 1) , PL + PW, Y(v < .5 ? .5 : 1)); });
+  else if (U.mode === 'sender') [[0.25, 'Me'], [0.75, CONTACT]].forEach(([v, l]) => { ctx.textAlign = 'right'; ctx.fillText(clip(l, 8), PL - 6, Y(v) + 4); line(PL, Y(v < .5 ? .5 : 1) , PL + PW, Y(v < .5 ? .5 : 1)); });
   else if (U.mode === 'topic') { const lanes = liveTopics(), K = lanes.length + 1; for (let j = 0; j < K; j++) { const y = Y((j + 0.5) / K); line(PL, Y(j / K), PL + PW, Y(j / K), 0); ctx.textAlign = 'right'; ctx.fillText(clip(j < lanes.length ? topicLabel(D.topics[lanes[j]]) : 'no topic', 9), PL - 6, y + 4); } }
   else if (U.mode === 'length') [[0.97, 'short'], [0.03, 'long']].forEach(([v, l]) => { ctx.textAlign = 'right'; ctx.fillText(l, PL - 6, Y(v) + 4); });
   // x labels
@@ -589,9 +589,9 @@ function buildLeft() {
   const on = (k, num) => ev => { f[k] = num ? +ev.target.value : ev.target.value; rebuildSoon(); };
   countEl = h('div', { class: 'hint' }); updateCounts();
   put(left, h('h3', null, 'Filter'), countEl,
-    h('div', { class: 'row' }, h('label', null, 'Von ', h('input', { type: 'date', value: f.from, onchange: on('from') }))),
-    h('div', { class: 'row' }, h('label', null, 'Bis ', h('input', { type: 'date', value: f.to, onchange: on('to') }))),
-    h('div', { class: 'row' }, h('select', { onchange: on('sender') }, h('option', { value: '' }, 'Alle Absender'), h('option', { value: '0', selected: f.sender === '0' }, 'Ich'), h('option', { value: '1', selected: f.sender === '1' }, CONTACT))),
+    h('div', { class: 'row' }, h('label', null, 'From ', h('input', { type: 'date', value: f.from, onchange: on('from') }))),
+    h('div', { class: 'row' }, h('label', null, 'To ', h('input', { type: 'date', value: f.to, onchange: on('to') }))),
+    h('div', { class: 'row' }, h('select', { onchange: on('sender') }, h('option', { value: '' }, 'All senders'), h('option', { value: '0', selected: f.sender === '0' }, 'Me'), h('option', { value: '1', selected: f.sender === '1' }, CONTACT))),
     h('div', { class: 'row' }, h('label', null, 'Mood from ', h('input', { type: 'number', min: -1, max: 1, step: 0.1, value: f.mmin, style: 'width:56px', onchange: on('mmin', 1) })), h('label', null, ' to ', h('input', { type: 'number', min: -1, max: 1, step: 0.1, value: f.mmax, style: 'width:56px', onchange: on('mmax', 1) }))),
     h('div', { class: 'row' }, h('select', { onchange: on('topic') }, h('option', { value: '' }, 'All topics'), liveTopics().map(k => h('option', { value: k, selected: f.topic === String(k) }, topicLabel(D.topics[k]))))),
     allFlags.length ? h('div', { class: 'row' }, h('select', { onchange: on('flag') }, h('option', { value: '' }, 'Alle Arten'), allFlags.map(x => h('option', { value: x, selected: f.flag === x }, x)))) : null,
@@ -674,7 +674,7 @@ function evList(list, fid, counter, title) {
 }
 function hlButton(list, fid) {
   const idx = list.map(ev => span(ev)).filter(Boolean).map(s => s.i), on = idx.length && idx.every(i => U.hl.has(i));
-  return h('button', { class: on ? 'on' : '', onclick: () => { if (on) idx.forEach(i => U.hl.delete(i)); else idx.forEach(i => U.hl.add(i)); renderRight(); requestDraw(); } }, on ? 'Markierung aus' : 'Auf Karte markieren');
+  return h('button', { class: on ? 'on' : '', onclick: () => { if (on) idx.forEach(i => U.hl.delete(i)); else idx.forEach(i => U.hl.add(i)); renderRight(); requestDraw(); } }, on ? 'Clear highlight' : 'Highlight on the map');
 }
 let onlyPinned = false;
 function panelFind() {
@@ -734,9 +734,9 @@ function panelStats(ir) {
     x.textAlign = 'right'; x.fillText(new Date((tmin + k1 * st.bucket) * 1000).toLocaleDateString('en-GB'), w, 12);
   }
   [x, w, hh] = sizeCv(c2, 70); const tot = Math.max(1, st.init[0] + st.init[1]);
-  [['Ich', st.init[0], '#e8e8e8'], [CONTACT, st.init[1], '#7c7c7c']].forEach(([l, v, col], j) => { x.fillStyle = col; x.fillRect(80, 8 + j * 28, (w - 130) * v / tot, 18); x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 21 + j * 28); x.textAlign = 'left'; x.fillText(v + ' (' + Math.round(100 * v / tot) + ' %)', 84 + (w - 130) * v / tot, 21 + j * 28); });
+  [['Me', st.init[0], '#e8e8e8'], [CONTACT, st.init[1], '#7c7c7c']].forEach(([l, v, col], j) => { x.fillStyle = col; x.fillRect(80, 8 + j * 28, (w - 130) * v / tot, 18); x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 21 + j * 28); x.textAlign = 'left'; x.fillText(v + ' (' + Math.round(100 * v / tot) + ' %)', 84 + (w - 130) * v / tot, 21 + j * 28); });
   [x, w, hh] = sizeCv(c3, 90); const mxr = Math.max(1, ...st.res.map(r => r.p90 || 0));
-  [['Ich', st.res[0], '#e8e8e8'], [CONTACT, st.res[1], '#7c7c7c']].forEach(([l, r, col], j) => {
+  [['Me', st.res[0], '#e8e8e8'], [CONTACT, st.res[1], '#7c7c7c']].forEach(([l, r, col], j) => {
     x.fillStyle = '#e4e7ee'; x.textAlign = 'right'; x.fillText(clip(l, 11), 74, 24 + j * 38); if (r.med == null) { x.textAlign = 'left'; x.fillText('no data', 84, 24 + j * 38); return; }
     x.fillStyle = '#3a4252'; x.fillRect(80, 10 + j * 38, (w - 130) * r.p90 / mxr, 8); x.fillStyle = col; x.fillRect(80, 10 + j * 38, (w - 130) * r.med / mxr, 18);
     x.fillStyle = '#e4e7ee'; x.textAlign = 'left'; x.fillText(r.med.toFixed(1) + ' / ' + r.p90.toFixed(1) + '  (n=' + r.n + ')', 84 + (w - 130) * r.med / mxr + 4, 24 + j * 38);
@@ -1212,9 +1212,10 @@ function gDraw(now) {
     const i = order[j], x = X[i] * k + ox, y = Y[i] * k + oy; if (x < -80 || x > W + 80 || y < -30 || y > H + 30) continue; if (G.kind[i] === K_DAY && k < 1.2 && i !== hov) continue;
     const txt = nodeLabel(i), cnt = G.hc[i] ? String(G.hc[i]) : '', tw = c.measureText(txt).width, bw = cnt ? c.measureText(cnt).width + 10 : 0, w = tw + 16 + bw, r = rad(i), x0 = x - w / 2, y0 = y + r + 5;
     if (!free(x0, y0, x0 + w, y0 + 18) && i !== hov) continue;
-    c.globalAlpha = ap[i] * pa * intro; pillPath(c, x0, y0, w, 18); c.fillStyle = 'rgba(22,22,26,.82)'; c.fill(); c.strokeStyle = nodeCol(i); c.lineWidth = 1; c.stroke();
+    // topic, finding and song names stay readable at every zoom (they are the map's landmarks); an opaque ground keeps dots from showing through
+    c.globalAlpha = ap[i] * intro * Math.max(pa, G.kind[i] !== K_DAY ? 0.92 : 0); pillPath(c, x0, y0, w, 18); c.fillStyle = '#121214'; c.fill(); c.strokeStyle = nodeCol(i); c.lineWidth = 1; c.stroke();
     c.fillStyle = '#ececf0'; c.textAlign = 'left'; c.fillText(txt, x0 + 8, y0 + 12.5);
-    if (cnt) { pillPath(c, x0 + 8 + tw + 5, y0 + 3, bw - 3, 12); c.fillStyle = nodeCol(i); c.fill(); c.fillStyle = '#16161a'; c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(cnt, x0 + 8 + tw + 5 + (bw - 3) / 2, y0 + 12); c.font = '600 11px system-ui,sans-serif'; }
+    if (cnt) { pillPath(c, x0 + 8 + tw + 5, y0 + 3, bw - 3, 12); c.fillStyle = '#3a3a3e'; c.fill(); c.fillStyle = '#f2f2f2'; c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(cnt, x0 + 8 + tw + 5 + (bw - 3) / 2, y0 + 12); c.font = '600 11px system-ui,sans-serif'; }
     drawn++;
   }
   c.globalAlpha = 1; c.font = '11px system-ui,sans-serif'; c.textAlign = 'center'; let md = 0;
@@ -1361,7 +1362,7 @@ function gLegend() {
   const body = h('div', { class: 'lb' });
   if (GS.colorBy === 'groups') GS.groups.filter(g => g.q.trim()).forEach(g => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + g.c }), g.q)));
   else if (GS.colorBy === 'mood') MOOD_NAME.forEach((nm, j) => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + MOOD_COL[j] }), nm)));
-  else if (GS.colorBy === 'sender') [['Ich', 0], [CONTACT, 1]].forEach(([nm, j]) => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + SENDER_COL[j] }), nm)));
+  else if (GS.colorBy === 'sender') [['Me', 0], [CONTACT, 1]].forEach(([nm, j]) => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + SENDER_COL[j] }), nm)));
   else if (GS.colorBy === 'time') body.append(h('div', { class: 'lr' }, h('span', { class: 'grad' }), h('span', null, 'old → new')));
   else liveTopics().forEach(k => body.append(h('div', { class: 'lr' }, h('i', { style: 'background:' + topicColor(D.topics[k], k) }), topicLabel(D.topics[k]))));
   body.append(h('div', { class: 'ls' }, 'Nodes'), h('div', { class: 'lr' }, h('i', { class: 'sm' }), 'Message'), h('div', { class: 'lr' }, h('i', { class: 'lg' }), 'Topic, song, finding, day'), h('div', { class: 'lr' }, h('i', { class: 'ring' }), 'has a note, tag or pin'),
@@ -1382,7 +1383,7 @@ function memberStats(idx) {
   }
   return { s, st, first, last, mood: Array.from(bins, (v, j) => (bn[j] ? v / bn[j] : null)), words: topWords(idx, 8) };
 }
-const shareBar = (a, label) => { const t = Math.max(1, a[0] + a[1]); return h('div', null, h('div', { class: 'small dim' }, label + ': Ich ' + Math.round(100 * a[0] / t) + ' % · ' + CONTACT + ' ' + Math.round(100 * a[1] / t) + ' %'), h('div', { class: 'bar' }, h('span', { style: 'width:' + (100 * a[0] / t) + '%;background:' + SENDER_COL[0] }), h('span', { style: 'width:' + (100 * a[1] / t) + '%;background:' + SENDER_COL[1] }))); };
+const shareBar = (a, label) => { const t = Math.max(1, a[0] + a[1]); return h('div', null, h('div', { class: 'small dim' }, label + ': me ' + Math.round(100 * a[0] / t) + ' % · ' + CONTACT + ' ' + Math.round(100 * a[1] / t) + ' %'), h('div', { class: 'bar' }, h('span', { style: 'width:' + (100 * a[0] / t) + '%;background:' + SENDER_COL[0] }), h('span', { style: 'width:' + (100 * a[1] / t) + '%;background:' + SENDER_COL[1] }))); };
 function panelNode() {
   const n = G.keyIdx.get(U.gkey); if (n == null) { U.gkey = ''; return panelMsg(); }
   const kd = G.kind[n], r = G.ref[n]; let idx = [];
@@ -1455,7 +1456,7 @@ function gPanel() {
     h('button', { title: 'Remove group', onclick: () => { GS.groups.splice(j, 1); persistSoon(); gRecolor(); drawGroups(); } }, '×')))); };
   drawGroups();
   const nextCol = ['#e5484d', '#e5c07b', '#6b73e0', '#4fb477', '#e58fd0', '#4fc6c6', '#f0a05a', '#9fc45a'];
-  const sdr = h('select', { onchange: ev => { GS.sender = ev.target.value; visual(); } }, h('option', { value: '' }, 'Alle Absender'), h('option', { value: '0', selected: GS.sender === '0' }, 'Ich'), h('option', { value: '1', selected: GS.sender === '1' }, CONTACT));
+  const sdr = h('select', { onchange: ev => { GS.sender = ev.target.value; visual(); } }, h('option', { value: '' }, 'All senders'), h('option', { value: '0', selected: GS.sender === '0' }, 'Me'), h('option', { value: '1', selected: GS.sender === '1' }, CONTACT));
   box.append(
     sec('filter', 'Filter', search, gInfoEl,
       onT('topics', 'Topic nodes'), onT('msgs', 'Messages'), onT('songs', 'Songs/Bands', !TASTE.length, TASTE.length ? '' : 'No songs or bands in this data'),

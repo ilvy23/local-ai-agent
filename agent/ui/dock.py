@@ -33,6 +33,7 @@ from agent.ui import style
 from agent.ui.commands import REGISTRY, Registry
 
 QUIT = object()
+EOF = object()      # the input is closed (a script or cron job): nothing more will be typed
 SPIN_UNICODE = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 SPIN_ASCII = "-\\|/"
 _DOCK_ACTIVE = 0
@@ -283,6 +284,7 @@ class Dock:
         self._last_ctrl_c = 0.0
         self._width = width
         self._exit_requested = False
+        self.wait_on_eof = False      # set for a one-shot run: closed input must not stop the goal that is already running
         self.history: History = FileHistory(str(history_path)) if history_path else InMemoryHistory()
         if history_path:
             try:
@@ -431,7 +433,9 @@ class Dock:
         """Prompt once; returns the text, or QUIT. Must run inside `active()`."""
         try:
             return self.session.prompt()
-        except (EOFError, KeyboardInterrupt):
+        except EOFError:
+            return EOF
+        except KeyboardInterrupt:
             return QUIT
 
     @contextmanager
@@ -454,7 +458,12 @@ class Dock:
         with self.active():
             while not self._exit_requested:
                 result = self.read_once()
-                if result is QUIT or self._exit_requested:
+                if result is EOF and self.wait_on_eof:
+                    while self.hooks.busy() and not self._exit_requested:
+                        if self.hooks.approval_pending():
+                            self.hooks.on_approval_key("n")     # nobody can answer: deny now instead of waiting out the timeout
+                        time.sleep(0.2)
+                if result in (QUIT, EOF) or self._exit_requested:
                     break
                 try:
                     self.hooks.on_line(result)

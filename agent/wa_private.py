@@ -556,7 +556,7 @@ def register_private(wa_app: typer.Typer) -> None:
         from rich.panel import Panel
 
         if not r["messages"]:
-            console.print("[yellow]Kein brauchbarer Kandidat - nochmal versuchen.[/yellow]")
+            console.print("[yellow]No usable candidate - try again.[/yellow]")
             return
         console.print(Panel("\n".join(r["messages"]), title=f"{name} (Simulation)", border_style="magenta"))
         if explain:

@@ -67,7 +67,7 @@ def _baseline_commit(console, root: Path) -> Path | None:
     runner.run(["git", "add", "-A"], cwd=root)
 
     def _commit():
-        return runner.run(["git", "commit", "-q", "-m", "initial commit (agent code)"], cwd=root)
+        return runner.run(["git", "commit", "-q", "-m", f"initial commit ({brand.CMD} code)"], cwd=root)
 
     r = _commit()
     if not r.ok:  # no git identity → set a local one and retry
@@ -75,7 +75,7 @@ def _baseline_commit(console, root: Path) -> Path | None:
         runner.run(["git", "config", "user.name", "agent"], cwd=root)
         r = _commit()
     if not r.ok:  # empty directory → empty baseline so HEAD exists
-        runner.run(["git", "commit", "-q", "--allow-empty", "-m", "initial commit (agent code)"], cwd=root)
+        runner.run(["git", "commit", "-q", "--allow-empty", "-m", f"initial commit ({brand.CMD} code)"], cwd=root)
     console.print("[green]✓ committed a baseline[/]")
     return Path(root)
 

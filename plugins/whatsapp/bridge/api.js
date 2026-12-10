@@ -28,6 +28,9 @@ export function createServer({ store, token, state }) {
         status: "ok",
         connected: !!state.getConnected(),
         paired: !!state.getPaired(),
+        // seconds since epoch: a link WhatsApp no longer serves stays "connected" but goes silent
+        connected_at: state.getConnectedAt ? state.getConnectedAt() : null,
+        last_event_at: state.getLastEventAt ? state.getLastEventAt() : null,
       });
     }
 

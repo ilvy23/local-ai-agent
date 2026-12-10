@@ -245,7 +245,10 @@ class DeepResearch:
         self._emit("question_start", question=item.question, step=self.steps, queue_len=len(self.todo))
 
         try:
-            self._web_search(query=item.question, num_results=self.results_per_question, read=True)
+            said = self._web_search(query=item.question, num_results=self.results_per_question, read=True)
+            if isinstance(said, str) and said.startswith("web search failed"):
+                reason = said.removeprefix("web search failed:").split(". This is not")[0].strip()   # the rest instructs a model
+                raise RuntimeError(f"{reason} - another engine: set AGENT_SEARXNG_URL (a SearXNG server) or BRAVE_API_KEY")
         except Exception as exc:  # noqa: BLE001 - one dead search must not end the whole run
             self.findings.append(Finding(item.question, f"Search failed: {exc}", [], "search_failed", item.origin))
             self.context_notes += f"\nQ: {item.question}\nA: (search failed: {exc})\n"
@@ -310,7 +313,7 @@ class DeepResearch:
         still_open = [f.question for f in self.findings if f.status != "answered"]
         still_open += [t.question for t in self.todo]
         elapsed = self._clock() - self._t0
-        self._emit("run_done", steps=self.steps, findings=len(self.findings), still_open=len(still_open),
+        self._emit("run_done", steps=self.steps, findings=sum(f.status == "answered" for f in self.findings), still_open=len(still_open),
                    reason=self._stop_reason)
         return RunResult(
             question=self.question, findings=list(self.findings), still_open=still_open,

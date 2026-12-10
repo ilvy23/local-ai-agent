@@ -150,7 +150,17 @@ _OWN_TOOL_ERROR = re.compile(r"needs path|invalid arguments for tool|no such too
                              r"search text not found|search text matches \d+ places|missing required argument", re.I)
 
 
+def _server_error(exc: BaseException) -> str:
+    """Ollama's own reason for an HTTP error ({"error": "..."} in the body); a bare "500 Internal Server Error" tells nobody anything."""
+    try:
+        return str(exc.response.json().get("error") or "").strip()      # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001 - no response, a streamed body that was not read, or no JSON: nothing to add
+        return ""
+
+
 class CodeEngine:
+    user_test = ""      # the command the user gave with --test: they asked for it, so verifying with it needs no second yes
+
     def __init__(
         self, root: Path | str, config: dict[str, Any], llm: Any, console: Any, *, ask_fn: Callable[[str], str] | None = None,
         approve_fn: Callable[[str, str], bool] | None = None, web_tools: list | None = None, notes: Any = None,
@@ -550,6 +560,8 @@ class CodeEngine:
             level = classify_command(command, self.config) if command else RiskLevel.SAFE
             if name in ("run", "tui_smoke") and level is RiskLevel.BLOCKED:
                 return policy_mod.Decision("block", block_reason(command, self.config))
+            if name in ("run", "run_tests") and self._is_user_test(command):
+                return policy_mod.Decision("allow")       # the user named this command with --test
             return policy_mod.check_command(self.pol, self.root, command, level.name, owned=self.tools.owned)
         return policy_mod.Decision("allow")
 
@@ -945,7 +957,8 @@ class CodeEngine:
                     message = self._call_model(think)
             except (httpx.HTTPError, KeyError, ValueError) as exc:
                 what = self._model_failed(exc, retried)
-                detail = f"{type(exc).__name__}: {_one_line(str(exc), 200)}"
+                said = _server_error(exc)
+                detail = f"{type(exc).__name__}: " + (f"the server said: {_one_line(said, 200)}" if said else _one_line(str(exc), 200))
                 self.events.emit("model_error", error=detail, action=what)
                 if what == "wait":
                     server_fails += 1
@@ -2060,7 +2073,7 @@ class CodeEngine:
             if verdict.verdict == "block":
                 self.verify_not_run.append(f"{_one_line(cmd, 60)} (blocked: {verdict.reason or 'policy'})")
                 continue
-            if verdict.verdict == "ask" and not self._approve(f"run  {_one_line(cmd, 100)}", "verification"):
+            if verdict.verdict == "ask" and not self._is_user_test(cmd) and not self._approve(f"run  {_one_line(cmd, 100)}", "verification"):
                 self.console.print("    [dim]skipped[/dim]")
                 return None                     # declined (or no terminal): the user's call; nothing is recorded as verified either
             code, body, secs, out = self.tools.run_check(cmd, 300)     # protect snapshot + condensed output, like `run`
@@ -2111,6 +2124,12 @@ class CodeEngine:
     def check_runner(self) -> checks_mod.Runner:
         return checks_mod.Runner(self.root, exec=lambda cmd, timeout: self.tools._exec(cmd, timeout), allow=self._allowed_without_asking,
                                  review=self._review, tui=self.tools.tui_check)
+
+    def _is_user_test(self, command: str) -> bool:
+        """The --test command the user gave, alone or with plain arguments (test files, -k filters). Nothing chained: no ; & | $ etc."""
+        if not self.user_test or not (command == self.user_test or command.startswith(self.user_test + " ")):
+            return False
+        return not re.search(r"[;&|`$<>(){}\n\\]", command[len(self.user_test):])
 
     def _allowed_without_asking(self, command: str) -> bool:
         """A model-written check command runs only if the repo policy would run it without asking (a check never prompts)."""

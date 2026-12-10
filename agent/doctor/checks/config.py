@@ -143,23 +143,30 @@ def profile(ctx: Context):
 
 
 
-@check("config.roles", "config", "Models per role", requires=())
-def models_per_role(ctx: Context):
-    """Which config.yaml is loaded, and for every role: from the file, a default, or chosen automatically from the installed models."""
+def role_picks(ctx: Context):
+    """(modelpick resolution, installed models or None): the model every role really uses, "auto" roles resolved like a run does."""
     from agent import config as cfgmod
     from agent import modelpick
-    from agent.doctor.core import Result
 
-    path, parsed, err = ctx.raw_config
-    if err and err != "missing":
-        return None
+    _path, parsed, _err = ctx.raw_config
     dm = cfgmod.DEFAULT_CONFIG["models"]
     file_models = ((parsed or {}).get("models") if isinstance(parsed, dict) else None) or {}
     user = {k for k, v in file_models.items() if v and str(v).strip().lower() != cfgmod.AUTO and v != dm.get(k)}
     merged = {**dm, **{k: v for k, v in file_models.items() if v and str(v).strip().lower() != cfgmod.AUTO}}
-    oll = ctx.ollama
-    inst = dict(oll.models) if oll.reachable else None
-    res = modelpick.resolve(merged, user, inst, ram_mb=ctx.sysinfo.ram_total_mb, url=None)
+    inst = dict(ctx.ollama.models) if ctx.ollama.reachable else None
+    return modelpick.resolve(merged, user, inst, ram_mb=ctx.sysinfo.ram_total_mb, url=None), inst
+
+
+@check("config.roles", "config", "Models per role", requires=())
+def models_per_role(ctx: Context):
+    """Which config.yaml is loaded, and for every role: from the file, a default, or chosen automatically from the installed models."""
+    from agent import modelpick
+    from agent.doctor.core import Result
+
+    path, _parsed, err = ctx.raw_config
+    if err and err != "missing":
+        return None
+    res, inst = role_picks(ctx)
     lines = []
     for role in modelpick.ALL_ROLES:
         p = res.roles.get(role)

@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent import osport
+from agent import brand
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -207,14 +208,14 @@ def find(prefix: str, root: Path | str | None = None) -> tuple[Meta | None, str]
     """The session whose id starts with `prefix` (this folder first, then all folders). (meta, "") or (None, why)."""
     prefix = prefix.strip().lower()
     if not prefix:
-        return None, "give a session id (see `agent code sessions`)"
+        return None, f"give a session id (see `{brand.CMD} code sessions`)"
     for scope in ([root, None] if root is not None else [None]):
         hits = [m for m in list_sessions(scope) if m.id.startswith(prefix)]
         if len(hits) == 1:
             return hits[0], ""
         if len(hits) > 1:
             return None, f"'{prefix}' matches {len(hits)} sessions ({', '.join(m.id for m in hits[:5])}) - give more characters"
-    return None, f"no saved session matches '{prefix}' (see `agent code sessions`)"
+    return None, f"no saved session matches '{prefix}' (see `{brand.CMD} code sessions`)"
 
 
 def id_exists(prefix: str) -> bool:

@@ -422,6 +422,7 @@ def test_background_call_on_the_chat_model_never_forces_cpu(monkeypatch):
     seen = {}
 
     class Resp:
+        status_code = 200
         def __enter__(self): return self
         def __exit__(self, *a): return False
         def raise_for_status(self): pass
@@ -477,3 +478,27 @@ def test_check_model_loaded_tells_sizes_of_one_family_apart():
     server.get.return_value.json.return_value = {"models": [{"name": "gpt-oss:120b"}]}
     client._servers = lambda: [server]
     assert not client.check_model_loaded("gpt-oss:20b") and client.check_model_loaded("gpt-oss:120b")
+
+
+def test_a_model_the_vulkan_server_cannot_load_moves_to_the_default_server(monkeypatch):
+    """qwen3.5 on a llama.cpp build without its architecture: one failed load, then the default server serves it."""
+    import httpx
+
+    from agent import gpumode, llm
+
+    monkeypatch.setattr(gpumode, "current_mode", lambda: gpumode.DUAL)
+    monkeypatch.setattr(llm, "is_remote", lambda *a: False)
+    monkeypatch.setattr(llm, "_VULKAN_CANNOT_LOAD", set())
+    assert llm.wants_vulkan("qwen3.5:9b")
+
+    def vk(req):
+        if b"qwen3.5" in req.content:
+            return httpx.Response(500, json={"error": "llama-server process has terminated: error loading model hyperparameters"})
+        return httpx.Response(500, json={"error": "out of memory"})
+
+    client = httpx.Client(transport=httpx.MockTransport(vk), base_url="http://127.0.0.1:11436",
+                          event_hooks={"response": [llm._note_vulkan_load_failure]})
+    with client.stream("POST", "/api/chat", json={"model": "qwen3.5:9b", "messages": []}) as r:   # streamed: body unread
+        assert r.status_code == 500
+    client.post("/api/chat", json={"model": "qwen4:35b", "messages": []})                     # another error: no move
+    assert not llm.wants_vulkan("qwen3.5:9b") and llm.wants_vulkan("qwen4:35b")

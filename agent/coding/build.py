@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import httpx
 
+from agent import brand
 from agent.coding import config as coding_config
 from agent.coding.agent_loop import _usage_note
 from agent.coding.edit.apply import apply_edits
@@ -160,7 +161,7 @@ def build(repo_root, goal: str, config: dict | None = None, llm=None,
                 # Fail cleanly with actionable advice instead of a raw traceback.
                 diff = ws.diff()
                 if diff and cfg.get("auto_commit", True):
-                    ws.commit(f"agent code WIP: {goal[:50]}")
+                    ws.commit(f"{brand.CMD} code WIP: {goal[:50]}")
                     ws.keep = True
                 events.emit("finished", ok=False)
                 return Outcome(
@@ -208,7 +209,7 @@ def build(repo_root, goal: str, config: dict | None = None, llm=None,
             diff = ws.diff()
             usage = _usage_note(llm, cfg["executor"]["model"], diff)
             if cfg.get("auto_commit", True):
-                ws.commit(f"agent code: {goal[:60]}")
+                ws.commit(f"{brand.CMD} code: {goal[:60]}")
                 ws.keep = True
             events.emit("finished", ok=True, usage=usage)
             return Outcome(ok=True, stage="built", diff=diff,
@@ -216,7 +217,7 @@ def build(repo_root, goal: str, config: dict | None = None, llm=None,
 
         diff = ws.diff()
         if diff and cfg.get("auto_commit", True):
-            ws.commit(f"agent code WIP: {goal[:50]}")
+            ws.commit(f"{brand.CMD} code WIP: {goal[:50]}")
             ws.keep = True
         events.emit("finished", ok=False)
         return Outcome(ok=False, stage="stuck", diff=diff,

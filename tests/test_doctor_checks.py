@@ -494,3 +494,14 @@ def test_config_models_check(tmp_path):
     assert r.status == "warn" and "llama3:8b" in r.detail and "nightage models use qwen3.5:0.8b" in r.hint
     r = one("config.roles", tmp_path, ollama=OllamaInfo(url="http://localhost:11434"), cfg={"models": {"chat": "auto"}})
     assert r.status == "info" and not any("NOT installed" in x for x in r.lines)
+
+
+def test_models_configured_checks_an_auto_role_as_what_it_resolves_to(tmp_path):
+    from agent.config import DEFAULT_CONFIG
+    from agent.doctor.probes import OllamaInfo
+
+    # a fresh install: config.yaml says "auto", the merged config still holds the shipped placeholder, a small model is installed
+    cfg = {"models": {"chat": DEFAULT_CONFIG["models"]["chat"], "embed": "all-minilm"}}
+    up = OllamaInfo(url="http://localhost:11434", reachable=True, version="0.40", models={"qwen3.5:0.8b": 1_000_000_000, "all-minilm:latest": 46_000_000})
+    res = {r.id: r for r in one("models", tmp_path, cfg=cfg, ollama=up, raw_cfg={"models": {"chat": "auto"}})}
+    assert res["model_chat"].status == "ok" and res["model_chat"].detail == "qwen3.5:0.8b"

@@ -235,7 +235,7 @@ class Supervisor:
             exe = self._which("systemd-inhibit")
             if not exe:
                 return
-            self._inhibitor = self._popen([exe, "--what=sleep:idle", "--who=agent", "--why=agent code autopilot",
+            self._inhibitor = self._popen([exe, "--what=sleep:idle", f"--who={brand.CMD}", f"--why={brand.CMD} code autopilot",
                                  "tail", f"--pid={os.getpid()}", "-f", "/dev/null"],
                                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         except Exception:  # noqa: BLE001 - no systemd, no permission: the run is just not protected against suspend

@@ -291,3 +291,55 @@ def test_pasting_a_long_multi_section_spec_is_one_byte_identical_submission():
     assert len(spec) > 20_000
     res, _ = with_dock(Probe(), ["\x1b[200~" + spec + "\x1b[201~\r"])
     assert res == [spec.strip()] or res == [spec]
+
+
+def test_a_one_shot_run_outlives_closed_input():
+    """`nightage code "task" < /dev/null` (cron, CI): the closed input must not stop the goal that already runs."""
+    import threading
+
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    from agent.ui.dock import Dock, DockHooks
+
+    busy = threading.Event()
+    busy.set()
+    with create_pipe_input() as inp:
+        d = Dock(DockHooks(on_line=lambda _t: None, busy=busy.is_set), input=inp, output=DummyOutput(), live_guard="off")
+        d.wait_on_eof = True
+        inp.close()
+        t = threading.Thread(target=d.run, daemon=True)
+        t.start()
+        t.join(0.5)
+        assert t.is_alive()                     # still waiting for the run
+        busy.clear()
+        t.join(2)
+        assert not t.is_alive()                 # ...and ends with it
+
+
+def test_a_one_shot_run_with_closed_input_denies_a_question_at_once():
+    """Nobody can answer an approval (a commit, a risky command) when the input is closed: no 10-minute wait for the timeout."""
+    import threading
+
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+
+    from agent.ui.dock import Dock, DockHooks
+
+    busy, answers = threading.Event(), []
+    busy.set()
+
+    def answer(key):  # noqa: ANN001
+        answers.append(key)
+        busy.clear()                            # the denied run ends
+        return True
+
+    with create_pipe_input() as inp:
+        d = Dock(DockHooks(on_line=lambda _t: None, busy=busy.is_set, approval_pending=busy.is_set, on_approval_key=answer),
+                 input=inp, output=DummyOutput(), live_guard="off")
+        d.wait_on_eof = True
+        inp.close()
+        t = threading.Thread(target=d.run, daemon=True)
+        t.start()
+        t.join(2)
+    assert not t.is_alive() and answers == ["n"]

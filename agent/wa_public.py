@@ -56,6 +56,62 @@ wa_app = typer.Typer(add_completion=False,
 # ------------------------------------------------------------------------------------------------ link / sync
 
 
+def install_plugin(dest: Path, archive: bytes, *, force: bool = False) -> int:
+    """Unpack plugins/whatsapp from a project archive (.tar.gz) into `dest`. Returns the number of files written.
+
+    Only program files from the archive are written: the bridge's login, token, allowlist and databases are never in the
+    archive, so an update cannot touch them. A plugin already there is only updated with `force`."""
+    import io
+    import shutil
+    import tarfile
+    import tempfile
+
+    if (dest / "__init__.py").exists() and not force:
+        raise FileExistsError(f"{dest} already has the WhatsApp plugin (use --update to refresh its code)")
+    with tempfile.TemporaryDirectory() as tmp, tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+        members = [m for m in tar.getmembers() if "/plugins/whatsapp/" in f"/{m.name}" and "/tests/" not in m.name]
+        tar.extractall(tmp, members=members, filter="data")      # filter: no absolute paths, no escaping links
+        roots = list(Path(tmp).glob("*/plugins/whatsapp")) or list(Path(tmp).glob("plugins/whatsapp"))
+        if not roots:
+            raise ValueError("the archive does not contain plugins/whatsapp")
+        files = [f for f in roots[0].rglob("*") if f.is_file()]
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(roots[0], dest, dirs_exist_ok=True)
+    return len(files)
+
+
+@wa_app.command("install")
+def wa_install(update: bool = typer.Option(False, "--update", help="Refresh the plugin's code (your login and data stay).")) -> None:
+    """Install the WhatsApp plugin and its bridge in one step (downloads it from the project page, needs Node.js 20+)."""
+    import shutil
+    import subprocess
+
+    import httpx
+
+    console = Console()
+    if not shutil.which("node") or not shutil.which("npm"):
+        console.print("The bridge needs Node.js 20 or newer (with npm): https://nodejs.org - then run this again.")
+        raise typer.Exit(1)
+    dest = Path(_PLUGIN_DIR) / "whatsapp"
+    url = f"{brand.REPO_URL}/archive/HEAD.tar.gz"
+    console.print(f"Downloading the plugin from {brand.REPO_URL} ...")
+    try:
+        archive = httpx.get(url, follow_redirects=True, timeout=120).raise_for_status().content
+        n = install_plugin(dest, archive, force=update)
+    except FileExistsError as exc:
+        console.print(str(exc))
+        raise typer.Exit(1) from None
+    except (httpx.HTTPError, ValueError) as exc:
+        console.print(f"Download failed: {exc}")
+        raise typer.Exit(1) from None
+    console.print(f"{n} files in {dest}. Installing the bridge's packages (npm) ...")
+    if subprocess.run(["npm", "install", "--omit=dev", "--no-fund", "--no-audit"], cwd=dest / "bridge", check=False).returncode:
+        console.print("npm install failed (see above). Fix it, then run: npm install --omit=dev  in " + str(dest / "bridge"))
+        raise typer.Exit(1)
+    console.print(f"Done. Next: [bold]{brand.CMD} wa bridge[/bold] and scan the QR code "
+                  "(WhatsApp > Linked devices > Link a device).")
+
+
 @wa_app.command("bridge")
 def wa_bridge() -> None:
     """Run the Node bridge. First run shows a QR to pair; then it live-syncs. Ctrl+C to stop."""
@@ -101,18 +157,54 @@ def wa_status() -> None:
             "[yellow]Bridge is running but not paired yet.[/yellow] "
             f"Run [bold]{brand.CMD} wa pair[/bold] to link WhatsApp."
         )
+    hint = silent_link_hint(health, time.time())
+    if hint:
+        console.print(hint)
     render_wa_status_table(console, health=health, counts=counts)
+
+
+def reset_link(bridge_dir: Path, now: float | None = None) -> Path | None:
+    """Rename the bridge's login folder so the next start shows a new QR code. Renamed, never deleted: nothing is lost."""
+    auth = bridge_dir / "auth"
+    if not auth.is_dir():
+        return None
+    target = auth.with_name(f"auth.unlinked-{datetime.fromtimestamp(now or time.time()):%Y%m%d-%H%M%S}")
+    auth.rename(target)
+    return target
+
+
+def silent_link_hint(health: dict, now: float) -> str:
+    """A link WhatsApp has stopped serving still reports "connected": nothing arrives any more. Say so after a while."""
+    since = health.get("connected_at")
+    if not health.get("connected") or not since or health.get("last_event_at") or now - since < 1800:
+        return ""
+    return (f"[yellow]Connected for {int((now - since) // 60)} min, but no message has arrived since.[/yellow] Send yourself a "
+            "WhatsApp message: if it does not show up, the link on your phone has expired. Stop the bridge, then run "
+            f"[bold]{brand.CMD} wa pair --reset[/bold] and scan the new QR code.")
 
 
 @wa_app.command("pair")
 def wa_pair(
+    reset: bool = typer.Option(False, "--reset", help="Set the old link aside (renamed, not deleted) so the bridge shows a new QR code."),
     poll_interval: float = typer.Option(2.0, "--poll-interval", help="Seconds between checks."),
     max_attempts: int = typer.Option(150, "--max-attempts", help="Give up after this many polls."),
 ) -> None:
-    """Guide pairing: the QR code shows in the BRIDGE's terminal, not here."""
+    """Guide pairing: the QR code shows in the BRIDGE's terminal, not here. `--reset` starts over with a new link."""
     console = Console()
     config = load_config()
     bridge = open_bridge_client(config)
+    if reset:
+        try:
+            bridge.health()
+            console.print("Stop the bridge first (Ctrl+C in its terminal), then run this again.")
+            raise typer.Exit(1)
+        except BridgeError:
+            pass                                  # not running: safe to set the link aside
+        moved = reset_link(Path(_PLUGIN_DIR) / "whatsapp" / "bridge")
+        console.print((f"Old link set aside as {moved.name} (delete it once the new one works). " if moved else "No old link found. ")
+                      + f"Now run [bold]{brand.CMD} wa bridge[/bold] and scan the QR code. On the phone you can remove the old "
+                      "entry under Linked devices.")
+        return
 
     console.print(
         f"Start the bridge if it isn't running: [bold]{brand.CMD} wa bridge[/bold]\n"
@@ -684,7 +776,7 @@ def wa_auto_shadow() -> None:
     """Test day: receive and draft exactly like auto, but never send. Evening: `wa auto report`."""
     _set_auto_mode("shadow")
     Console().print("[magenta]SHADOW mode[/magenta] - replies are drafted like the real thing and never sent. "
-                    "Evening: [bold]agent wa auto report[/bold]")
+                    f"Evening: [bold]{brand.CMD} wa auto report[/bold]")
 
 
 _JUDGE = (

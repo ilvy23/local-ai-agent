@@ -10,6 +10,8 @@ the conversation actually calls for it, and drops slang on serious messages.
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from typing import Any
 
 _N_CANDIDATES = 4
@@ -25,21 +27,23 @@ _DRAFT_SYSTEM = (
     "continue it naturally ('jo passt', '18:30 passt', 'jo bin da') — do NOT "
     "re-agree as if it's a brand-new idea, don't restate the obvious, don't reply "
     "generically ('joa klar' to a plan that's already set reads like a bot).\n"
-    "Then reply DIRECTLY to their last message — answer what they actually asked. "
-    "If they ask a yes/no, answer it. Stay on THEIR topic; never change the "
-    "subject or bring up unrelated things unless they did.\n"
-    "Then match 'me''s exact texting style from the examples: lowercase, short, "
-    "same slang and spelling.\n"
+    "Then reply DIRECTLY to their last message — answer what they actually asked first (asked why you did not answer: "
+    "a short sorry, with a reason only if the note gives one - never a made-up reason or an old topic). If they ask a yes/no, answer it. Stay on THEIR topic; never change the subject.\n"
+    "Older messages in the chat show HOW 'me' writes - they are not open topics: do not bring up anything from them "
+    "(an item, an earlier plan, a joke, a question) unless their new message is about it.\n"
+    "Say plans the way people text in German: 'bin um 8 im kino', 'muss um 9 arbeiten', 'hab um 5 training', "
+    "'bin um 3 beim zahnarzt' - not 'hab um 8 kino'. Name a plan in the chat's language even if the note is in another "
+    "one (gym -> training, work -> arbeiten, football -> fußball, lecture -> vorlesung), and no English filler words.\n"
+    "Then match 'me''s exact texting style: the measured numbers (length, capital letters, punctuation, emojis) and "
+    "the real exchanges show it - same words, slang, spelling and capitalisation as 'me', not a generic young-German voice.\n"
     "Write in the language of the examples. In a German chat use German words: 'ne'/'nee'/'nö' for no, "
     "'ja'/'jo'/'joa' for yes — never English 'no'/'yes'. Keep a word from another language only "
     "if it actually appears in the examples (like 'lmao', 'noice').\n"
-    "Emojis: only if one genuinely fits the mood — do NOT tack on 💀 or 😂 at the "
-    "end by default.\n"
+    "Emojis: about as often as the measured style says, and only ones 'me' actually uses.\n"
     "Don't tack a filler question onto the end ('warum?', 'oder?') unless it "
     "genuinely fits — usually just answer and stop.\n"
     "For invites/plans ('hast du bock auf X?', 'lass X machen', 'kommst du "
-    "raus?'): just answer yes/no casually ('joa hab bock', 'joa klar', 'ne kein "
-    "bock', 'joa'). ONLY use 'hör/schau ich mir an' when they share MEDIA to check "
+    "raus?'): just answer yes/no casually, with the yes/no words 'me' uses in the examples. ONLY use 'hör/schau ich mir an' when they share MEDIA to check "
     "out (a song, video, folge) — never for an invite.\n"
     "Only hype when they're hyping; if their message is serious or sad, drop the "
     "slang and be genuine — react with casual concern words like 'ohh', 'uff' or "
@@ -57,7 +61,8 @@ _DRAFT_SYSTEM = (
     "case you MUST answer vaguely instead ('ka', 'mal schauen', 'muss gucken "
     "wie der tag läuft', 'sag dir noch bescheid') and nothing more specific. "
     "NEVER invent a time, place, or reason that is not in 'my' plans or the "
-    "chat above. Never open with an excuse for replying late or say what 'me' "
+    "chat above. Do not say 'me' is free or busy at a time the plans do not mention, and do not promise to bring, buy "
+    "or do anything that is not already agreed in the chat. Never open with an excuse for replying late or say what 'me' "
     "was just doing ('sorry war grad beim zahnarzt', 'war am zocken') unless it "
     "is in 'my' plans for today - old chat topics are NOT today.\n"
     "VIBE: a 'Vibe read' of this chat is given. Obey it. If the last message is ironic or sarcastic, do NOT answer "
@@ -74,7 +79,7 @@ _OPENER_SYSTEM = (
     "Write a short, natural opener in 'me''s exact voice (copy the examples): "
     "something you'd send out of nowhere — a greeting, asking what they're up to, "
     "or floating a plan ('yo', 'was machst du', 'bock heute was zu machen?').\n"
-    "Write in GERMAN like the examples, lowercase, short. Do NOT reply to or "
+    "Write in the language of the examples, as short as the measured style says. Do NOT reply to or "
     "reference the last message in the chat — that conversation is over. Respect "
     "'my' plans today. Never invent facts or events that didn't happen.\n"
     "Output ONLY the message text — no 'me:', no quotes, no explanation."
@@ -85,8 +90,10 @@ _JUDGE_SYSTEM = (
     "conversation, the user's real message examples, and several candidate "
     "replies, choose the ONE that (a) sounds most like the user's real texts, "
     "(b) respects the availability note, (c) matches the moment (not over-hyped, "
-    "not bot-like), (d) follows the Vibe read - it must not take irony literally or joke away a sincere message. "
-    "Output ONLY the chosen reply text, lightly fixed if needed — nothing else."
+    "not bot-like), (d) follows the Vibe read - it must not take irony literally or joke away a sincere message, "
+    "(e) brings up nothing that neither their new message nor the note mentions (an old topic, an item, a promise), "
+    "(f) has no garbled or made-up words. "
+    "Answer with ONLY the number of the best candidate, e.g. 2 - nothing else."
 )
 
 
@@ -114,6 +121,50 @@ def _user_examples(store, contact_jid: str) -> str:
     return "\n".join(own)
 
 
+_EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+_STYLE_SAMPLE = 500           # own messages the style numbers are measured on
+_EXCHANGES = 15               # real "them -> me" pairs shown
+
+
+def style_numbers(texts: list[str]) -> str:
+    """How 'me' really texts, measured: the model gets numbers instead of guessing from a few lines (it wrote everything
+    lowercase, three times as long and without emojis for a user who capitalises, writes 11 characters and uses emojis)."""
+    texts = [t.strip() for t in texts if t and t.strip()]
+    if len(texts) < 10:
+        return ""
+    n = len(texts)
+    lens = sorted(len(t) for t in texts)
+    letters = [t for t in texts if t[0].isalpha()]
+    cap = round(100 * sum(t[0].isupper() for t in letters) / max(1, len(letters)))
+    end = round(100 * sum(t[-1] in ".!?" for t in texts) / n)
+    emo = round(100 * sum(bool(_EMOJI.search(t)) for t in texts) / n)
+    multi = round(100 * sum("\n" in t for t in texts) / n)
+    top = Counter(e for t in texts for e in _EMOJI.findall(t)).most_common(5)
+    lines = [f"- length: half of 'my' messages have at most {lens[n // 2]} characters, 9 in 10 at most {lens[int(n * 0.9)]}",
+             f"- first letter is a capital in {cap}% of messages",
+             f"- ends with . ! or ? in {end}% of messages",
+             f"- an emoji in {emo}% of messages" + (f", mostly {' '.join(e for e, _ in top)}" if top else "")]
+    lines.append("- a line break in " + (f"{multi}% of messages" if multi >= 5 else "almost no message: write ONE line"))
+    return "\n".join(lines)
+
+
+def _own_texts(store, contact_jid: str, limit: int = _STYLE_SAMPLE) -> list[str]:
+    rows = store.conn.execute(
+        "SELECT text FROM wa_messages WHERE chat_jid = ? AND from_me = 1 AND text IS NOT NULL AND text != '' "
+        "ORDER BY timestamp DESC LIMIT ?", (contact_jid, limit)).fetchall()
+    return [r["text"] for r in rows]
+
+
+def _exchanges(store, contact_jid: str, k: int = _EXCHANGES) -> str:
+    """The last `k` real pairs where 'me' answered a message of theirs: how 'me' REPLIES (to a question, a plan, small talk)."""
+    rows = store.conn.execute(
+        "SELECT from_me, text FROM wa_messages WHERE chat_jid = ? AND text IS NOT NULL AND text != '' "
+        "ORDER BY timestamp DESC, rowid DESC LIMIT 1500", (contact_jid,)).fetchall()
+    rows = list(reversed(rows))
+    pairs = [f"them: {a['text'][:160]}\nme: {b['text'][:160]}" for a, b in zip(rows, rows[1:]) if not a["from_me"] and b["from_me"]]
+    return "\n\n".join(pairs[-k:])
+
+
 def _recent(store, contact_jid: str) -> str:
     rows = store.conn.execute(
         "SELECT from_me, text, type FROM wa_messages WHERE chat_jid = ? "
@@ -126,7 +177,6 @@ def _recent(store, contact_jid: str) -> str:
     )
 
 
-import re
 
 # Facts distilled from coding/tool sessions (file paths, dir listings, tool
 # echoes, ISO timestamps) are noise for a casual reply and actively degrade it.
@@ -135,6 +185,30 @@ _JUNK_FACT = re.compile(
     r"\.lock|\.gitignore|pytest|\bdir\b)|(\d{4}-\d{2}-\d{2}T\d{2})",
     re.IGNORECASE,
 )
+
+
+_TIME = re.compile(r"(?<![\d:])(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|uhr|h\b)?", re.IGNORECASE)
+
+
+def busy_times(note: str) -> list[str]:
+    """Clock times in the plans note as "HH:MM (the line)", so the model gets them spelled out instead of reading them
+    itself (it once answered "free only from 20:00" when the note said cinema at 20:00). A bare number counts only with
+    am/pm/uhr, a minute part, or "um"/"at" in front of it - "2 people" is not a time."""
+    out = []
+    for line in (note or "").splitlines():
+        for m in _TIME.finditer(line):
+            h, mins, suf = int(m.group(1)), m.group(2), (m.group(3) or "").lower()
+            before = line[max(0, m.start() - 4):m.start()].lower()
+            if not (suf or mins or before.endswith(("um ", "at ", "ab "))):
+                continue
+            if suf == "pm" and h < 12:
+                h += 12
+            if suf == "am" and h == 12:
+                h = 0
+            if h > 23 or (mins and int(mins) > 59):
+                continue
+            out.append(f"{h:02d}:{mins or '00'} ({line.strip().lstrip('-* ').strip()})")
+    return out
 
 
 def _clean_facts(facts: list[str]) -> list[str]:
@@ -164,6 +238,12 @@ def _context_block(store, config, contact_jid: str, incoming: str | None, opener
     parts = [
         f"Examples of how 'me' texts this person (copy this voice exactly):\n{examples}",
     ]
+    measured = style_numbers(_own_texts(store, contact_jid))
+    if measured:
+        parts.append(f"How 'me' really texts this person (measured on real messages - follow these numbers):\n{measured}")
+    pairs = _exchanges(store, contact_jid)
+    if pairs:
+        parts.append(f"Real exchanges - how 'me' answered them (voice only, not open topics):\n{pairs}")
     if style:
         parts.append(f"Notes on the voice:\n{style}")
     if facts:
@@ -184,7 +264,14 @@ def _context_block(store, config, contact_jid: str, incoming: str | None, opener
                 "NOTHING ('my' plans are empty). If they ask about time, availability or plans today, answer vaguely "
                 "('ka', 'mal schauen', 'sag dir noch bescheid') - no yes, no no, no time. Mention no activity of 'me'."
                 if note == "(nothing noted)" else
-                f"only this: {note}\nUse it for any time/availability answer. Mention no other activity of 'me'."))
+                f"only this: {note}\n" + (f"Today in order: {'; '.join(sorted(busy_times(note)))}. "
+                "Each plan takes time (work, school, training, cinema, a concert: a few hours; dentist, haircut: about an hour), "
+                "so 'me' is NOT free at these times or shortly after - a time they ask for while a plan still runs is a no or "
+                "'erst danach', never 'vorher noch zeit'. A time the plans do not touch: 'me' is probably free - a "
+                "relaxed yes with a small hedge ('müsste gehen', 'eig schon') is fine, never a firm promise. "
+                if busy_times(note) else "") +
+                "Use it for any time/availability answer. Mention no other activity of 'me'. Write in the language of the "
+                "chat, even if the note is in another language."))
     chat = recent
     if incoming:
         chat += f"\nthem: {incoming}"
@@ -244,5 +331,8 @@ def draft_reply(
         return drafts[0]
 
     numbered = "\n".join(f"[{i + 1}] {d}" for i, d in enumerate(drafts))
-    best = _gen(llm, config, _JUDGE_SYSTEM, f"{context}\n\nCandidates:\n{numbered}", high_quality)
-    return best or drafts[0]
+    verdict = _gen(llm, config, _JUDGE_SYSTEM, f"{context}\n\nCandidates:\n{numbered}", high_quality) or ""
+    # the judge only names a number: a rewritten pick once leaked its "[1]" label and garbled the sentence
+    m = re.search(r"\d+", verdict)
+    k = int(m.group(0)) - 1 if m else 0
+    return drafts[k] if 0 <= k < len(drafts) else drafts[0]
